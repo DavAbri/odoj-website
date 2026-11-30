@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2"
 import { istServiceAufruf } from "../_shared/aufrufer.ts"
+import { einsatzTerminLaden, icsErstellen, icsAlsAnhang, googleKalenderLink, datumLang } from "../_shared/kalender.ts"
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!
 // Korrektur 3: Das Secret FROM_EMAIL enthält bereits die komplette
@@ -135,6 +136,39 @@ serve(async (req) => {
       ? `${SITE_URL}/chat.html?bew=${record.bewerbung_id}`
       : `${SITE_URL}/chat.html`
 
+    // Kalender: bei "Bewerbung angenommen" Eintrag zum Hinzufügen (.ics +
+    // Google-Link), bei "Einsatz storniert" eine .ics, die ihn wieder entfernt.
+    const istAngenommen = body.subjectHint === "bewerbung_angenommen" || text.startsWith("Herzlichen Glückwunsch! Deine Bewerbung")
+    let kalenderHtml = ""
+    let attachments: Array<{ filename: string; content: string }> | undefined
+    if (record.bewerbung_id && (istAngenommen || istStorno)) {
+      try {
+        const t = await einsatzTerminLaden(supabaseClient, record.bewerbung_id)
+        if (t) {
+          attachments = [icsAlsAnhang(icsErstellen(t, istStorno), istStorno)]
+          const wann = `${datumLang(t.datum)}, ${t.von}–${t.bis} Uhr`
+          kalenderHtml = istStorno
+            ? `
+            <div style="background:#FDE8E8;border-radius:10px;padding:18px 20px;margin-bottom:24px;">
+              <p style="font-size:14px;font-weight:700;color:#c0392b;margin:0 0 6px 0;">📅 Termin aus dem Kalender entfernen</p>
+              <p style="font-size:14px;color:#3A5070;margin:0;line-height:1.6;">${wann}<br>Hast du den Einsatz in deinem Kalender eingetragen? Öffne den Anhang <strong>„ODOJ-Einsatz-abgesagt.ics“</strong>, dann wird er dort als abgesagt markiert bzw. entfernt.</p>
+            </div>`
+            : `
+            <div style="background:#E6F5EE;border-radius:10px;padding:18px 20px;margin-bottom:24px;">
+              <p style="font-size:14px;font-weight:700;color:#1A7A50;margin:0 0 8px 0;">📅 Dein Einsatz</p>
+              <p style="font-size:14px;color:#3A5070;margin:0 0 14px 0;line-height:1.6;">
+                <strong style="color:#0B1F3A;">${t.titel}</strong>${t.firma ? " bei " + t.firma : ""}<br>
+                ${wann}${t.ort ? "<br>" + t.ort : ""}${t.lohn ? "<br>Lohn für diesen Tag: " + t.lohn : ""}
+              </p>
+              <a href="${googleKalenderLink(t)}" style="display:inline-block;background:#1A7A50;color:#ffffff;font-size:14px;font-weight:700;padding:11px 20px;border-radius:8px;text-decoration:none;">Zu Google Kalender hinzufügen</a>
+              <p style="font-size:12px;color:#5B6B80;margin:12px 0 0 0;line-height:1.5;">iPhone, Outlook &amp; andere Kalender: Öffne den Anhang <strong>„ODOJ-Einsatz.ics“</strong> – der Termin wird mit Erinnerung einen Tag vorher übernommen.</p>
+            </div>`
+        }
+      } catch (e) {
+        console.error("Kalender-Eintrag fehlgeschlagen:", e)
+      }
+    }
+
     // E-Mail HTML Template
     const htmlContent = `
 <!DOCTYPE html>
@@ -176,6 +210,7 @@ serve(async (req) => {
                 ${nachrichtPreview}
               </p>
             </div>
+${kalenderHtml}
 
             <!-- CTA Button -->
             <div style="text-align:center;margin-bottom:28px;">
@@ -220,7 +255,8 @@ serve(async (req) => {
         from: FROM_EMAIL,
         to: [empfaengerEmail],
         subject,
-        html: htmlContent
+        html: htmlContent,
+        ...(attachments ? { attachments } : {})
       })
     })
 
