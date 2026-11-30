@@ -1339,21 +1339,33 @@ function renderJobber(session, profile) {
       </div>
     </div>
 
-    <!-- Lebenslauf / Dokument -->
-    <div class="profil-card">
-      <h2 class="profil-section-title">Lebenslauf <span style="font-weight:300;text-transform:none;letter-spacing:0;color:var(--text-lt)">(optional)</span></h2>
+    <!-- Lebenslauf (genau eine Datei) -->
+    <div class="profil-card" id="lebenslauf">
+      <h2 class="profil-section-title">Lebenslauf</h2>
+      <div id="doc-zurueck-box"></div>
       <div class="profil-field-group">
         <div class="profil-field-group-head">
           <div style="flex:1;min-width:0">
-            <div class="profil-field-group-title">Lebenslauf, Zeugnis o.ä.</div>
+            <div class="profil-field-group-title">Dein Lebenslauf <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-lt)">(PDF, JPG oder PNG, max. 5 MB)</span></div>
             <div class="profil-field-value" id="doc-display">${lebenslaufPfad ? escH(lebenslaufDateiname || 'Dokument hochgeladen') : empty}</div>
           </div>
         </div>
         <div id="doc-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">${_renderDocActions(lebenslaufPfad, session.user.id)}</div>
         <div id="doc-error" style="display:none;background:#FFF0F0;border:1px solid #FFBBBB;color:#C0392B;font-size:13px;padding:10px 14px;border-radius:8px;margin-top:10px"></div>
         <div id="doc-progress" style="display:none;font-size:13px;color:var(--text-lt);margin-top:10px">Wird hochgeladen…</div>
-        <input type="file" id="doc-file-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" style="display:none" onchange="uploadDokument('${session.user.id}')">
+        <input type="file" id="doc-file-input" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="uploadDokument('${session.user.id}')">
       </div>
+    </div>
+
+    <!-- Weitere Qualifikationen (mehrere Dateien) -->
+    <div class="profil-card" id="qualifikationen">
+      <h2 class="profil-section-title">Weitere Qualifikationen <span style="font-weight:300;text-transform:none;letter-spacing:0;color:var(--text-lt)">(optional)</span></h2>
+      <p style="font-size:13px;color:var(--text-lt);margin:0 0 12px">Zeugnisse, Zertifikate, Kurse usw. – PDF, JPG oder PNG, je max. 5 MB, bis zu 10 Dateien. Sichtbar nur für dich und Arbeitgeber, bei denen du dich bewirbst.</p>
+      <div id="quali-liste"><div class="profil-loading">Lade Dateien…</div></div>
+      <div style="margin-top:10px"><button type="button" class="btn-edit" onclick="document.getElementById('quali-file-input').click()">Dateien hinzufügen</button></div>
+      <div id="quali-error" style="display:none;background:#FFF0F0;border:1px solid #FFBBBB;color:#C0392B;font-size:13px;padding:10px 14px;border-radius:8px;margin-top:10px"></div>
+      <div id="quali-progress" style="display:none;font-size:13px;color:var(--text-lt);margin-top:10px">Wird hochgeladen…</div>
+      <input type="file" id="quali-file-input" accept=".pdf,.jpg,.jpeg,.png" multiple style="display:none" onchange="uploadQualifikationen('${session.user.id}')">
     </div>
 
     <!-- Meine Bewertungen -->
@@ -1394,6 +1406,8 @@ function renderJobber(session, profile) {
   loadJobberBewertungen(session.user.id);
   loadAuszahlungen(session.user.id);
   loadEinkommensuebersicht(session.user.id);
+  loadQualifikationen(session.user.id);
+  _odojLebenslaufSprung(!!lebenslaufPfad);
 }
 
 function renderPasswortCard() {
@@ -1631,7 +1645,34 @@ async function checkProfilVollstaendig(userId) {
 // LEBENSLAUF / DOKUMENT-UPLOAD
 // ─────────────────────────────────────────
 const DOC_MAX_SIZE    = 5 * 1024 * 1024; // 5 MB
-const DOC_ALLOWED_EXT = ['pdf', 'doc', 'docx', 'jpg', 'jpeg', 'png'];
+const DOC_ALLOWED_EXT = ['pdf', 'jpg', 'jpeg', 'png'];
+
+// Kam der Nutzer von einem Job mit "Lebenslauf erforderlich"? Dann direkt
+// zum Lebenslauf springen und nach dem Hochladen "Zurück zum Job" anbieten.
+// Nur Rücksprung auf die eigene Job-Detailseite erlaubt (kein fremder Link).
+function _odojZurueckZumJob() {
+  const z = new URLSearchParams(location.search).get('zurueck') || '';
+  return /^job-detail\.html\?id=[0-9a-f-]{36}(&termin=[0-9a-f-]{36})?$/i.test(z) ? z : '';
+}
+function _odojZurueckBoxZeigen(hatLebenslauf) {
+  const box = document.getElementById('doc-zurueck-box');
+  const z = _odojZurueckZumJob();
+  if (!box || !z) return;
+  box.innerHTML = hatLebenslauf
+    ? `<div style="background:#E6F5EE;border:1.5px solid #B3E0CA;border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+         <span style="font-size:13px;color:#1A7A50;font-weight:600">✓ Lebenslauf ist hinterlegt – du kannst dich jetzt bewerben.</span>
+         <a href="${z}" class="btn-save" style="text-decoration:none">Zurück zum Job →</a>
+       </div>`
+    : `<div style="background:#FDF3DC;border:1.5px solid #E8A020;border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:13px;color:#7a5500;line-height:1.5">
+         Für den Job, auf den du dich bewerben möchtest, wird ein Lebenslauf benötigt. Lade ihn hier hoch – danach geht es mit einem Klick zurück zum Job.
+       </div>`;
+}
+function _odojLebenslaufSprung(hatLebenslauf) {
+  _odojZurueckBoxZeigen(hatLebenslauf);
+  if (location.hash === '#lebenslauf' || _odojZurueckZumJob()) {
+    setTimeout(() => document.getElementById('lebenslauf')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
+  }
+}
 
 function _renderDocActions(lebenslaufPfad, userId) {
   const uploadLabel = lebenslaufPfad ? 'Ersetzen' : 'Hochladen';
@@ -1654,7 +1695,7 @@ async function uploadDokument(userId) {
 
   const ext = (file.name.split('.').pop() || '').toLowerCase();
   if (!DOC_ALLOWED_EXT.includes(ext)) {
-    errEl.textContent = 'Nicht unterstütztes Dateiformat. Erlaubt: PDF, DOC, DOCX, JPG, PNG.';
+    errEl.textContent = 'Nicht unterstütztes Dateiformat. Erlaubt: PDF, JPG, PNG.';
     errEl.style.display = 'block';
     return;
   }
@@ -1684,7 +1725,8 @@ async function uploadDokument(userId) {
 
     document.getElementById('doc-display').textContent = file.name;
     document.getElementById('doc-actions').innerHTML = _renderDocActions(path, userId);
-    showToast('Dokument hochgeladen');
+    showToast('Lebenslauf hochgeladen');
+    _odojZurueckBoxZeigen(true);
   } catch (err) {
     errEl.textContent = 'Fehler beim Hochladen: ' + err.message;
     errEl.style.display = 'block';
@@ -1713,6 +1755,75 @@ async function deleteDokument(userId) {
   document.getElementById('doc-display').innerHTML = empty;
   document.getElementById('doc-actions').innerHTML = _renderDocActions('', userId);
   showToast('Dokument gelöscht');
+}
+
+// ─────────────────────────────────────────
+// WEITERE QUALIFIKATIONEN (mehrere Dateien, privater Speicher)
+// ─────────────────────────────────────────
+const QUALI_MAX_ANZAHL = 10;
+let _qualiListe = [];
+async function loadQualifikationen(userId) {
+  const el = document.getElementById('quali-liste');
+  if (!el) return;
+  const { data, error } = await odojSb.from('profil_dokumente')
+    .select('id, pfad, dateiname, erstellt_am').eq('user_id', userId).order('erstellt_am');
+  if (error) { el.innerHTML = '<div style="font-size:13px;color:var(--text-lt)">Dateien konnten nicht geladen werden.</div>'; return; }
+  _qualiListe = data || [];
+  el.innerHTML = _qualiListe.length
+    ? _qualiListe.map(d => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--gray-lt);flex-wrap:wrap">
+        <span style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1">📎 ${escH(d.dateiname || 'Datei')}</span>
+        <span style="display:flex;gap:8px">
+          <button type="button" class="btn-edit" onclick="viewQualifikation('${d.pfad}')">Ansehen</button>
+          <button type="button" class="btn-edit" style="color:#C0392B" onclick="deleteQualifikation('${d.id}', '${d.pfad}', '${userId}')">Löschen</button>
+        </span>
+      </div>`).join('')
+    : '<div style="font-size:13px;color:var(--text-lt);font-style:italic">Noch keine Dateien hochgeladen.</div>';
+}
+async function uploadQualifikationen(userId) {
+  const input = document.getElementById('quali-file-input');
+  const files = [...input.files];
+  input.value = '';
+  if (!files.length) return;
+  const errEl = document.getElementById('quali-error');
+  const progressEl = document.getElementById('quali-progress');
+  errEl.style.display = 'none';
+  const fehler = [];
+  if (_qualiListe.length + files.length > QUALI_MAX_ANZAHL) {
+    errEl.textContent = `Es sind höchstens ${QUALI_MAX_ANZAHL} Dateien möglich (aktuell ${_qualiListe.length}).`;
+    errEl.style.display = 'block';
+    return;
+  }
+  progressEl.style.display = 'block';
+  for (const file of files) {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!DOC_ALLOWED_EXT.includes(ext)) { fehler.push(`${file.name}: nur PDF, JPG oder PNG erlaubt`); continue; }
+    if (file.size > DOC_MAX_SIZE) { fehler.push(`${file.name}: zu groß (max. 5 MB)`); continue; }
+    const pfad = `${userId}/qualifikationen/${crypto.randomUUID()}.${ext}`;
+    const { error: upErr } = await odojSb.storage.from('lebenslaeufe').upload(pfad, file);
+    if (upErr) { fehler.push(`${file.name}: ${upErr.message}`); continue; }
+    const { error: dbErr } = await odojSb.from('profil_dokumente').insert({ user_id: userId, pfad, dateiname: file.name, groesse: file.size });
+    if (dbErr) {
+      await odojSb.storage.from('lebenslaeufe').remove([pfad]);
+      fehler.push(`${file.name}: ${dbErr.message}`);
+    }
+  }
+  progressEl.style.display = 'none';
+  if (fehler.length) { errEl.innerHTML = fehler.map(escH).join('<br>'); errEl.style.display = 'block'; }
+  else showToast(files.length === 1 ? 'Datei hochgeladen' : 'Dateien hochgeladen');
+  await loadQualifikationen(userId);
+}
+async function viewQualifikation(pfad) {
+  const { data, error } = await odojSb.storage.from('lebenslaeufe').createSignedUrl(pfad, 60);
+  if (error || !data?.signedUrl) { alert('Datei konnte nicht geöffnet werden: ' + (error?.message || 'unbekannter Fehler')); return; }
+  window.open(data.signedUrl, '_blank');
+}
+async function deleteQualifikation(id, pfad, userId) {
+  if (!confirm('Datei wirklich löschen?')) return;
+  await odojSb.storage.from('lebenslaeufe').remove([pfad]);
+  const { error } = await odojSb.from('profil_dokumente').delete().eq('id', id);
+  if (error) { alert('Löschen fehlgeschlagen: ' + error.message); return; }
+  showToast('Datei gelöscht');
+  await loadQualifikationen(userId);
 }
 
 // ─────────────────────────────────────────

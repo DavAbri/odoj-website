@@ -556,7 +556,7 @@ async function initJobDetail() {
   if (_jdSession) {
     try {
       const { data: p } = await odojSb.from('Profile')
-        .select('rolle,vorname,nachname,profil_vollstaendig,geburtsdatum')
+        .select('rolle,vorname,nachname,profil_vollstaendig,geburtsdatum,lebenslauf_pfad')
         .eq('user_id', _jdSession.user.id).single();
       _jdProfile = p;
       _jdRolle   = p?.rolle || localStorage.getItem('odoj_rolle') || 'jobber';
@@ -994,6 +994,10 @@ function renderMain(job) {
             <span class="jd-req-icon">👥</span>
             <span><strong>Stellen:</strong> ${plaetze}</span>
           </li>` : ''}
+          ${job.lebenslauf_erforderlich ? `<li>
+            <span class="jd-req-icon">📄</span>
+            <span><strong>Lebenslauf erforderlich</strong> – bitte vor der Bewerbung im Profil hochladen</span>
+          </li>` : ''}
         </ul>
       </div>
 
@@ -1037,6 +1041,10 @@ function renderMain(job) {
           <span class="jd-apply-row-label">Freie Plätze</span>
           <span class="jd-apply-row-value jd-spots-val">${plaetze}</span>
         </div>
+        ${job.lebenslauf_erforderlich ? `<div class="jd-apply-row">
+          <span class="jd-apply-row-label">Bewerbung</span>
+          <span class="jd-apply-row-value">📄 Lebenslauf erforderlich</span>
+        </div>` : ''}
         <div class="jd-apply-row">
           <span class="jd-apply-row-label">Ort</span>
           <span class="jd-apply-row-value">${esc(job.ort || '–')}</span>
@@ -1139,8 +1147,35 @@ async function submitZurueckziehen() {
   jdDescPruefen();
 }
 
+// Job verlangt einen Lebenslauf, aber im Profil ist keiner -> Hinweis mit
+// Sprung zum Lebenslauf-Bereich im Profil (danach "Zurück zum Job").
+function _jdLebenslaufFehlt() {
+  if (!_jdJob?.lebenslauf_erforderlich || _jdProfile?.lebenslauf_pfad) return false;
+  const zurueck = 'job-detail.html?id=' + _jdJob.id + (_jdClickedTerminId ? '&termin=' + _jdClickedTerminId : '');
+  const ziel = 'profil.html?zurueck=' + encodeURIComponent(zurueck) + '#lebenslauf';
+  let ov = document.getElementById('jd-lebenslauf-overlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'jd-lebenslauf-overlay';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(11,31,58,.72);z-index:1100;display:flex;align-items:center;justify-content:center;padding:20px';
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    document.body.appendChild(ov);
+  }
+  ov.innerHTML = `<div style="background:#fff;border-radius:20px;max-width:400px;width:100%;padding:30px 26px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.35)">
+      <div style="font-size:36px;margin-bottom:10px">📄</div>
+      <h3 style="font-size:18px;font-weight:800;color:#0D1B3E;margin:0 0 8px">Noch kein Lebenslauf hinterlegt</h3>
+      <p style="font-size:14px;color:#5B6B80;line-height:1.6;margin:0 0 22px">Für diesen Job wird ein Lebenslauf benötigt.</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <a href="${ziel}" style="background:#E8A020;color:#0D1B3E;font-weight:700;font-size:15px;padding:13px;border-radius:10px;text-decoration:none">Lebenslauf hochladen</a>
+        <button type="button" onclick="document.getElementById('jd-lebenslauf-overlay').remove()" style="background:transparent;border:1.5px solid #D8DEE8;color:#5B6B80;font-weight:600;font-size:14px;padding:12px;border-radius:10px;cursor:pointer">Abbrechen</button>
+      </div>
+    </div>`;
+  return true;
+}
+
 async function handleApply() {
   if (!_jdJob || !_jdSession) return;
+  if (_jdLebenslaufFehlt()) return;
 
   if (_jdIsMultiTermin) {
     const checkedIds = [...document.querySelectorAll('#jd-termin-list input:checked:not(:disabled)')].map(el => el.value);
@@ -1179,6 +1214,7 @@ async function handleApply() {
 }
 
 async function doApply(terminIds) {
+  if (_jdLebenslaufFehlt()) return;
   // Profil-Vollständigkeit prüfen
   if (!_jdProfile?.profil_vollstaendig) {
     showToast('Bitte vervollständige zuerst dein Profil (SV-Nummer, Adresse, IBAN + Telefonnummer) → <a href="profil.html" style="color:#fff;text-decoration:underline">Zum Profil</a>', 'warn');

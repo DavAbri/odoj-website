@@ -723,7 +723,7 @@ function renderJobCard(job, locked) {
       <div class="job-footer">
         <div style="display:flex;flex-direction:column;gap:4px">
           <div class="job-pay">${payHtml}</div>
-          <div class="job-spots">${plaetze}</div>
+          <div class="job-spots">${plaetze}</div>${job.lebenslauf_erforderlich ? '<div style="font-size:11px;font-weight:600;color:#0D1B3E;margin-top:3px">📄 Lebenslauf erforderlich</div>' : ''}
           <a href="job-detail.html?id=${job.id}${job._terminId ? '&termin=' + job._terminId : ''}" class="job-details-link" onclick="event.stopPropagation()">Details ansehen →</a>
         </div>
       </div>

@@ -7,7 +7,7 @@ import { requireAdmin, requireActiveSession, logAktion, corsHeaders, json } from
 const ALLOWED_JOB_FIELDS = [
   "titel", "branche", "datum", "uhrzeit_von", "uhrzeit_bis", "stundenanzahl",
   "tagesgehalt", "adresse", "ort", "plaetze", "mindestalter", "beschreibung",
-  "status", "mindest_termine", "stundensatz",
+  "status", "mindest_termine", "stundensatz", "lebenslauf_erforderlich",
 ] as const;
 
 function pickAllowed(src: Record<string, unknown>, allowed: readonly string[]) {

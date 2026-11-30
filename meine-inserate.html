@@ -902,6 +902,16 @@
             </div>
             <div class="if-row">
               <div class="if-field">
+                <label>Lebenslauf für die Bewerbung erforderlich</label>
+                <div style="display:flex;gap:8px" role="radiogroup" aria-label="Lebenslauf erforderlich">
+                  <label style="display:flex;align-items:center;gap:6px;font-weight:500;cursor:pointer;padding:9px 14px;border:1.5px solid var(--gray-lt);border-radius:8px"><input type="radio" name="ins-lebenslauf" id="ins-lebenslauf-nein" value="nein" checked> Nein</label>
+                  <label style="display:flex;align-items:center;gap:6px;font-weight:500;cursor:pointer;padding:9px 14px;border:1.5px solid var(--gray-lt);border-radius:8px"><input type="radio" name="ins-lebenslauf" id="ins-lebenslauf-ja" value="ja"> Ja</label>
+                </div>
+                <div style="font-size:12px;color:var(--text-lt);margin-top:5px">Bei „Ja“ können sich nur Personen bewerben, die einen Lebenslauf in ihrem Profil hochgeladen haben.</div>
+              </div>
+            </div>
+            <div class="if-row">
+              <div class="if-field">
                 <label>Adresse / Straße *</label>
                 <input type="text" id="ins-adresse" placeholder="Musterstraße 12" required>
               </div>
@@ -1513,6 +1523,14 @@ function renderInseratCard(j, bewCount, acceptedCount, ausstehendCount, termine,
   // nicht auf die über alle Termine kumulierte Bewerberzahl vs. plaetze.
   const remaining = isMultiTermin ? (termine.length - vollTermine) : ((j.plaetze || 0) - acceptedCount);
   const alleVoll  = isMultiTermin ? (vollTermine >= termine.length) : (remaining <= 0);
+  // Status-Schilder: ausgebucht = grün "Ausgebucht" + rot "Nicht mehr aktiv"
+  const schild = (text, bg) => `<span style="display:inline-flex;align-items:center;gap:4px;background:${bg};color:#fff;font-size:12px;font-weight:700;padding:5px 11px;border-radius:100px;white-space:nowrap">${text}</span>`;
+  const vorbei = _vergangeneJobIds.has(j.id) || !!j._vergangen;
+  const statusSchilder = vorbei
+    ? schild('Vorbei', '#8A9AB5')
+    : alleVoll
+      ? schild('✓ Ausgebucht', '#1A7A50') + schild('Nicht mehr aktiv', '#C0392B')
+      : (j.status === 'aktiv' ? schild('Aktiv', '#1A7A50') : schild('Nicht mehr aktiv', '#C0392B'));
   const ausgebuchtBadge = alleVoll
     ? `<span style="display:inline-flex;align-items:center;gap:5px;background:#E6F5EE;color:#1A7A50;font-size:11px;font-weight:600;padding:4px 10px;border-radius:100px;margin-left:8px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="8 12.5 11 15.5 16 9.5"/></svg> Ausgebucht</span>`
     : '';
@@ -1527,11 +1545,10 @@ function renderInseratCard(j, bewCount, acceptedCount, ausstehendCount, termine,
           <div class="inserat-titel">${j.titel}</div>
           ${terminBadge}
           ${vergebenBadge}
-          ${ausgebuchtBadge}
           ${unseenBadge}
           <div class="inserat-firma" style="width:100%">${j.firmenname || ''}</div>
         </div>
-        <span class="status-badge ${statusCls}">${j.status || 'aktiv'}</span>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex-shrink:0">${statusSchilder}</div>
       </div>
       <span class="tag ${b.cls}" style="display:inline-block;margin-bottom:8px">${b.label}</span>
       <div class="inserat-metas">
@@ -1715,6 +1732,10 @@ async function openBewerbungen(jobId, jobTitel, jobDatum, terminId) {
   const jobRechnung = (invoiceRes.data || []).find(i => i.payment_status !== 'storniert');
   if (jobRechnung) bewIdsAll.forEach(id => { invoiceMap[id] = jobRechnung.invoice_number; });
   profRes.data?.forEach(p => { profileMap[p.user_id] = p; });
+  if (jobberIds.length) {
+    const { data: qualis } = await odojSb.from('profil_dokumente').select('user_id').in('user_id', jobberIds);
+    (qualis || []).forEach(q => { if (profileMap[q.user_id]) profileMap[q.user_id]._qualiAnzahl = (profileMap[q.user_id]._qualiAnzahl || 0) + 1; });
+  }
   ratRes.data?.forEach(r => {
     bewMap[r.bewertet_id] = { avg: Number(r.avg_sterne), count: r.anzahl };
   });
@@ -1925,9 +1946,9 @@ function renderBewGroup(group, profile, bew, vertragMap, tagesgehalt, jobTitel, 
 
   // Anhänge des Bewerbers (derzeit nur der Lebenslauf im Profil) - kommt aus
   // derselben Profil-Abfrage wie Name/Adresse, keine Extra-Abfrage pro Bewerber.
-  const anhaenge = profile?.lebenslauf_pfad ? 1 : 0;
+  const anhaenge = (profile?.lebenslauf_pfad ? 1 : 0) + (profile?._qualiAnzahl || 0);
   const anhangBadge = anhaenge
-    ? `<span title="Lebenslauf vorhanden – unter „Details anzeigen“" style="display:inline-flex;align-items:center;gap:3px;background:#EAF1FB;color:#1A5FA0;border:1px solid #C7DCF3;font-size:12px;font-weight:700;padding:3px 8px;border-radius:100px;white-space:nowrap">📎 ${anhaenge}</span>`
+    ? `<span title="${profile?.lebenslauf_pfad ? 'Lebenslauf' : ''}${profile?.lebenslauf_pfad && profile?._qualiAnzahl ? ' + ' : ''}${profile?._qualiAnzahl ? profile._qualiAnzahl + ' weitere Qualifikation(en)' : ''} – unter „Details anzeigen“" style="display:inline-flex;align-items:center;gap:3px;background:#EAF1FB;color:#1A5FA0;border:1px solid #C7DCF3;font-size:12px;font-weight:700;padding:3px 8px;border-radius:100px;white-space:nowrap">📎 ${anhaenge}</span>`
     : '';
 
   const bewBadge = bew
@@ -2283,8 +2304,40 @@ function overlayBgClick(e) {
 let _deleteInseratId = null;
 let _deleteInseratTitel = null;
 
-function deleteInserat(id, titel) {
+// Löschen nur ohne offene bzw. zugesagte Bewerbungen (gilt zusätzlich in der
+// Datenbank). Liefert null, wenn gelöscht werden darf, sonst die Meldung.
+async function _inseratLoeschSperre(jobId) {
+  const { data } = await odojSb.from('bewerbungen').select('status').eq('job_id', jobId);
+  const st = (data || []).map(b => b.status);
+  if (st.includes('angenommen')) return { text: 'Es gibt bereits zugesagte Personen für dieses Inserat. Bitte melde dich bei Fragen bei uns.', button: false };
+  if (st.includes('ausstehend')) return { text: 'Dieses Inserat kann noch nicht gelöscht werden. Bitte lehne zuerst alle offenen Bewerbungen ab.', button: true };
+  return null;
+}
+function _zeigeLoeschSperre(sperre, jobId, titel) {
+  let ov = document.getElementById('loesch-sperre-overlay');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'loesch-sperre-overlay';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(11,31,58,.72);z-index:1200;display:flex;align-items:center;justify-content:center;padding:20px';
+    ov.onclick = e => { if (e.target === ov) ov.remove(); };
+    document.body.appendChild(ov);
+  }
+  ov.innerHTML = `<div style="background:var(--white);border-radius:20px;max-width:400px;width:100%;padding:30px 26px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.35)">
+      <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:18px;font-weight:800;color:var(--navy);margin:0 0 10px">Inserat kann nicht gelöscht werden</h3>
+      <p style="font-size:14px;color:var(--text-mid);line-height:1.6;margin:0 0 22px">${escJ(sperre.text)}</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        ${sperre.button ? `<button type="button" id="loesch-sperre-zu-bew" style="background:var(--accent);color:var(--navy);border:none;border-radius:var(--r-sm);padding:12px;font-weight:700;font-size:14px;cursor:pointer">Zu den Bewerbungen</button>` : ''}
+        <button type="button" onclick="document.getElementById('loesch-sperre-overlay').remove()" style="background:transparent;border:1.5px solid var(--gray-lt);color:var(--text-mid);border-radius:var(--r-sm);padding:12px;font-weight:600;font-size:14px;cursor:pointer">Schließen</button>
+      </div>
+    </div>`;
+  const zuBew = document.getElementById('loesch-sperre-zu-bew');
+  if (zuBew) zuBew.onclick = () => { ov.remove(); openBewerbungen(jobId, titel || '', '', ''); };
+}
+
+async function deleteInserat(id, titel) {
   if (_vergangeneJobIds.has(id)) { alert(ODOJ_ABGESCHLOSSEN_TEXT); return; }
+  const sperre = await _inseratLoeschSperre(id);
+  if (sperre) { _zeigeLoeschSperre(sperre, id, titel); return; }
   _deleteInseratId = id;
   _deleteInseratTitel = titel || 'dieses Inserat';
   document.getElementById('delete-overlay').style.display = 'flex';
@@ -2314,6 +2367,15 @@ async function confirmDeleteInserat() {
   try {
     const jobId = _deleteInseratId;
     const jobTitel = _deleteInseratTitel;
+    // Erneut prüfen (es könnte inzwischen eine Bewerbung eingegangen sein) -
+    // BEVOR irgendetwas gelöscht oder verschickt wird.
+    const sperre = await _inseratLoeschSperre(jobId);
+    if (sperre) {
+      closeDeleteModal();
+      btn.disabled = false; btn.textContent = 'Löschen';
+      _zeigeLoeschSperre(sperre, jobId, jobTitel);
+      return;
+    }
     const session = (await odojSb.auth.getSession()).data.session;
     const agId = (window.ODOJ_SUPPORT && window.ODOJ_SUPPORT.active) ? window.ODOJ_SUPPORT.targetUserId : session?.user?.id;
 
@@ -2356,8 +2418,9 @@ async function confirmDeleteInserat() {
       await odojSb.from('vertraege').delete().in('bewerbung_id', bewIds);
     }
 
-    // 6. Bewerbungen löschen
-    await odojSb.from('bewerbungen').delete().eq('job_id', jobId);
+    // 6. Bewerbungen löschen (die Datenbank verweigert das bei offenen/zugesagten)
+    const { error: bewDelErr } = await odojSb.from('bewerbungen').delete().eq('job_id', jobId);
+    if (bewDelErr) throw bewDelErr;
 
     // 7. Job löschen
     const { error } = await odojSb.from('jobs').delete().eq('id', jobId);
@@ -2807,6 +2870,7 @@ async function submitInserat(e) {
   const ort     = document.getElementById('ins-ort').value.trim();
   const plaetze      = parseInt(document.getElementById('ins-plaetze').value, 10);
   const mindestalter = parseInt(document.getElementById('ins-mindestalter').value, 10) || 18;
+  const lebenslaufErforderlich = !!document.getElementById('ins-lebenslauf-ja')?.checked;
   const beschr  = document.getElementById('ins-beschr').value.trim();
 
   btn.textContent = 'Speichern…';
@@ -2814,7 +2878,7 @@ async function submitInserat(e) {
 
   // ── BEARBEITEN MODUS: UPDATE statt INSERT ──
   if (_editJobId) {
-    const formData = { titel, branche, datum, von, bis, stunden, gehalt, stundensatz, terminSatz, lohnKurz, adresse, ort, plaetze, mindestalter, beschr, mindestTermine };
+    const formData = { titel, branche, datum, von, bis, stunden, gehalt, stundensatz, terminSatz, lohnKurz, adresse, ort, plaetze, mindestalter, beschr, mindestTermine, lebenslaufErforderlich };
     await _startEditFlow(formData, btn, errEl, successEl);
     return;
   }
@@ -2829,7 +2893,8 @@ async function submitInserat(e) {
     adresse, ort, plaetze, mindestalter,
     beschreibung:  beschr,
     status:        'aktiv',
-    mindest_termine: mindestTermine
+    mindest_termine: mindestTermine,
+    lebenslauf_erforderlich: lebenslaufErforderlich
   };
   const terminRows = _terminChips.length > 1
     ? _terminChips.map(c => ({ datum: c.datum, uhrzeit_von: _zeitFuerAlle ? null : c.von, uhrzeit_bis: _zeitFuerAlle ? null : c.bis, stundensatz: terminSatz(c) }))
@@ -3097,6 +3162,16 @@ async function showJobberProfile(jobberId, jobberName) {
     value: `<a href="#" onclick="_odojViewLebenslauf('${profile.lebenslauf_pfad}'); return false;" style="color:var(--accent);text-decoration:underline;cursor:pointer">Lebenslauf ansehen</a>`,
     sub: profile.lebenslauf_dateiname ? escJ(profile.lebenslauf_dateiname) : ''
   });
+  // Weitere Qualifikationen (nur sichtbar, wenn sich die Person bei diesem
+  // Arbeitgeber beworben hat - gilt in der Datenbank und im Speicher)
+  const { data: qualiDocs } = await odojSb.from('profil_dokumente')
+    .select('pfad, dateiname').eq('user_id', jobberId).order('erstellt_am');
+  if (qualiDocs?.length) fields.push({
+    icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>',
+    label: 'Weitere Qualifikationen',
+    value: qualiDocs.map(d => `<a href="#" onclick="_odojViewLebenslauf('${d.pfad}'); return false;" style="color:var(--accent);text-decoration:underline;cursor:pointer;display:block">${escJ(d.dateiname || 'Datei')}</a>`).join(''),
+    sub: ''
+  });
 
   if (fields.length === 0 && !uebersichtHtml) {
     body.innerHTML = `<p style="text-align:center;color:var(--text-lt);font-size:14px;padding:20px 0">Dieser Bewerber hat noch keine weiteren Profildaten hinterlegt.</p>`;
@@ -3352,6 +3427,7 @@ async function editInserat(jobId) {
   }
   plaetzeSel.value = String(job.plaetze || 1);
   document.getElementById('ins-mindestalter').value = job.mindestalter || '18';
+  document.getElementById(job.lebenslauf_erforderlich ? 'ins-lebenslauf-ja' : 'ins-lebenslauf-nein').checked = true;
   document.getElementById('ins-adresse').value   = job.adresse || '';
   document.getElementById('ins-ort').value       = job.ort || '';
   document.getElementById('ins-beschr').value    = job.beschreibung || '';
@@ -3461,7 +3537,7 @@ async function confirmEditUpdate() {
 }
 
 async function _executeJobUpdate(formData, bewerber, btn, errEl, successEl) {
-  const { titel, branche, datum, von, bis, stunden, gehalt, stundensatz, terminSatz, lohnKurz, adresse, ort, plaetze, mindestalter, beschr, mindestTermine } = formData;
+  const { titel, branche, datum, von, bis, stunden, gehalt, stundensatz, terminSatz, lohnKurz, adresse, ort, plaetze, mindestalter, beschr, mindestTermine, lebenslaufErforderlich } = formData;
   const updateFields = {
     titel, branche, datum,
     uhrzeit_von:   von,
@@ -3471,7 +3547,8 @@ async function _executeJobUpdate(formData, bewerber, btn, errEl, successEl) {
     stundensatz,
     adresse, ort, plaetze, mindestalter,
     beschreibung:  beschr,
-    mindest_termine: mindestTermine ?? null
+    mindest_termine: mindestTermine ?? null,
+    lebenslauf_erforderlich: !!lebenslaufErforderlich
   };
 
   let error;
