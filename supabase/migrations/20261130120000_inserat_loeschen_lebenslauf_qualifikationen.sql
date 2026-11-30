@@ -105,8 +105,26 @@ create policy profil_dokumente_anlegen on public.profil_dokumente
   with check (
     user_id = (select auth.uid())
     and pfad like ((select auth.uid())::text || '/qualifikationen/%')
-    and (select count(*) from public.profil_dokumente d where d.user_id = (select auth.uid())) < 10
   );
+
+-- höchstens 10 Dateien pro Person
+create or replace function public.pruefe_profil_dokumente_anzahl()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (select count(*) from public.profil_dokumente where user_id = new.user_id) >= 10 then
+    raise exception 'Es sind höchstens 10 Dateien unter "Weitere Qualifikationen" möglich.';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists trg_profil_dokumente_anzahl on public.profil_dokumente;
+create trigger trg_profil_dokumente_anzahl
+  before insert on public.profil_dokumente
+  for each row execute function public.pruefe_profil_dokumente_anzahl();
 
 drop policy if exists profil_dokumente_loeschen on public.profil_dokumente;
 create policy profil_dokumente_loeschen on public.profil_dokumente
