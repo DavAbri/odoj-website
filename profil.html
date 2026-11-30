@@ -1346,14 +1346,14 @@ function renderJobber(session, profile) {
       <div class="profil-field-group">
         <div class="profil-field-group-head">
           <div style="flex:1;min-width:0">
-            <div class="profil-field-group-title">Dein Lebenslauf <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-lt)">(PDF, JPG oder PNG, max. 5 MB)</span></div>
+            <div class="profil-field-group-title">Dein Lebenslauf <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-lt)">(PDF, Word, JPG oder PNG, max. 5 MB)</span></div>
             <div class="profil-field-value" id="doc-display">${lebenslaufPfad ? escH(lebenslaufDateiname || 'Dokument hochgeladen') : empty}</div>
           </div>
         </div>
         <div id="doc-actions" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px">${_renderDocActions(lebenslaufPfad, session.user.id)}</div>
         <div id="doc-error" style="display:none;background:#FFF0F0;border:1px solid #FFBBBB;color:#C0392B;font-size:13px;padding:10px 14px;border-radius:8px;margin-top:10px"></div>
         <div id="doc-progress" style="display:none;font-size:13px;color:var(--text-lt);margin-top:10px">Wird hochgeladen…</div>
-        <input type="file" id="doc-file-input" accept=".pdf,.jpg,.jpeg,.png" style="display:none" onchange="uploadDokument('${session.user.id}')">
+        <input type="file" id="doc-file-input" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png" style="display:none" onchange="uploadDokument('${session.user.id}')">
       </div>
     </div>
 
@@ -1645,7 +1645,10 @@ async function checkProfilVollstaendig(userId) {
 // LEBENSLAUF / DOKUMENT-UPLOAD
 // ─────────────────────────────────────────
 const DOC_MAX_SIZE    = 5 * 1024 * 1024; // 5 MB
-const DOC_ALLOWED_EXT = ['pdf', 'jpg', 'jpeg', 'png'];
+const DOC_ALLOWED_EXT = ['pdf', 'jpg', 'jpeg', 'png'];           // Weitere Qualifikationen
+const CV_ALLOWED_EXT  = ['pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx']; // Lebenslauf (auch Word)
+const DOC_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+  doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
 
 // Kam der Nutzer von einem Job mit "Lebenslauf erforderlich"? Dann direkt
 // zum Lebenslauf springen und nach dem Hochladen "Zurück zum Job" anbieten.
@@ -1694,8 +1697,8 @@ async function uploadDokument(userId) {
   errEl.style.display = 'none';
 
   const ext = (file.name.split('.').pop() || '').toLowerCase();
-  if (!DOC_ALLOWED_EXT.includes(ext)) {
-    errEl.textContent = 'Nicht unterstütztes Dateiformat. Erlaubt: PDF, JPG, PNG.';
+  if (!CV_ALLOWED_EXT.includes(ext)) {
+    errEl.textContent = 'Nicht unterstütztes Dateiformat. Erlaubt: PDF, Word, JPG, PNG.';
     errEl.style.display = 'block';
     return;
   }
@@ -1715,7 +1718,7 @@ async function uploadDokument(userId) {
     }
 
     const path = `${userId}/lebenslauf.${ext}`;
-    const { error: upErr } = await odojSb.storage.from('lebenslaeufe').upload(path, file, { upsert: true });
+    const { error: upErr } = await odojSb.storage.from('lebenslaeufe').upload(path, file, { upsert: true, contentType: DOC_MIME[ext] });
     if (upErr) throw upErr;
 
     const { error: dbErr } = await odojSb.from('Profile')
@@ -1799,7 +1802,7 @@ async function uploadQualifikationen(userId) {
     if (!DOC_ALLOWED_EXT.includes(ext)) { fehler.push(`${file.name}: nur PDF, JPG oder PNG erlaubt`); continue; }
     if (file.size > DOC_MAX_SIZE) { fehler.push(`${file.name}: zu groß (max. 5 MB)`); continue; }
     const pfad = `${userId}/qualifikationen/${crypto.randomUUID()}.${ext}`;
-    const { error: upErr } = await odojSb.storage.from('lebenslaeufe').upload(pfad, file);
+    const { error: upErr } = await odojSb.storage.from('lebenslaeufe').upload(pfad, file, { contentType: DOC_MIME[ext] });
     if (upErr) { fehler.push(`${file.name}: ${upErr.message}`); continue; }
     const { error: dbErr } = await odojSb.from('profil_dokumente').insert({ user_id: userId, pfad, dateiname: file.name, groesse: file.size });
     if (dbErr) {

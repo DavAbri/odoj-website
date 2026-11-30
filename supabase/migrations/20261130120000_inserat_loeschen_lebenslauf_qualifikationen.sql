@@ -105,6 +105,7 @@ create policy profil_dokumente_anlegen on public.profil_dokumente
   with check (
     user_id = (select auth.uid())
     and pfad like ((select auth.uid())::text || '/qualifikationen/%')
+    and lower(pfad) ~ '\.(pdf|jpg|jpeg|png)$'
   );
 
 -- höchstens 10 Dateien pro Person
@@ -133,9 +134,11 @@ create policy profil_dokumente_loeschen on public.profil_dokumente
 
 revoke all on public.profil_dokumente from anon;
 
--- Speicher: höchstens 5 MB, nur PDF, JPG, PNG (gilt für neue Uploads;
--- bereits hochgeladene Dateien bleiben unverändert erhalten)
+-- Speicher: höchstens 5 MB; PDF, JPG, PNG - und Word (.doc/.docx) für den
+-- Lebenslauf. Weitere Qualifikationen nur PDF/JPG/PNG (Regel oben).
+-- Gilt für neue Uploads; bereits hochgeladene Dateien bleiben erhalten.
 update storage.buckets
   set file_size_limit = 5242880,
-      allowed_mime_types = array['application/pdf', 'image/jpeg', 'image/png']
+      allowed_mime_types = array['application/pdf', 'image/jpeg', 'image/png',
+        'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
   where id = 'lebenslaeufe';
