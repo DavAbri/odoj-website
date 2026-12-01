@@ -231,7 +231,7 @@ function odojShowTestBanner() {
   const b = document.createElement('div');
   b.id = 'odoj-test-banner';
   b.textContent = '⚠ TESTUMGEBUNG – nicht die echte Plattform';
-  b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#E8A020;color:#0B1F3A;text-align:center;font-family:"Plus Jakarta Sans",sans-serif;font-weight:700;font-size:13px;padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.15)';
+  b.style.cssText = 'position:fixed;top:0;left:0;width:50%;box-sizing:border-box;border-bottom-right-radius:8px;z-index:99999;background:#E8A020;color:#0B1F3A;text-align:center;font-family:"Plus Jakarta Sans",sans-serif;font-weight:700;font-size:13px;padding:6px 10px;box-shadow:0 2px 8px rgba(0,0,0,.15)';
   document.body.prepend(b);
 }
 if (!ODOJ_IS_LIVE) {
