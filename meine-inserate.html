@@ -1523,14 +1523,14 @@ function renderInseratCard(j, bewCount, acceptedCount, ausstehendCount, termine,
   // nicht auf die über alle Termine kumulierte Bewerberzahl vs. plaetze.
   const remaining = isMultiTermin ? (termine.length - vollTermine) : ((j.plaetze || 0) - acceptedCount);
   const alleVoll  = isMultiTermin ? (vollTermine >= termine.length) : (remaining <= 0);
-  // Status-Schilder: ausgebucht = grün "Ausgebucht" + rot "Nicht mehr aktiv"
+  // Status-Schild: genau eines - "Aktiv", "Ausgebucht" oder "Vergangen"
   const schild = (text, bg) => `<span style="display:inline-flex;align-items:center;gap:4px;background:${bg};color:#fff;font-size:12px;font-weight:700;padding:5px 11px;border-radius:100px;white-space:nowrap">${text}</span>`;
   const vorbei = _vergangeneJobIds.has(j.id) || !!j._vergangen;
   const statusSchilder = vorbei
-    ? schild('Vorbei', '#8A9AB5')
+    ? schild('Vergangen', '#8A9AB5')
     : alleVoll
-      ? schild('✓ Ausgebucht', '#1A7A50') + schild('Nicht mehr aktiv', '#C0392B')
-      : (j.status === 'aktiv' ? schild('Aktiv', '#1A7A50') : schild('Nicht mehr aktiv', '#C0392B'));
+      ? schild('✓ Ausgebucht', '#1A7A50')
+      : schild('Aktiv', '#0D1B3E');
   const ausgebuchtBadge = alleVoll
     ? `<span style="display:inline-flex;align-items:center;gap:5px;background:#E6F5EE;color:#1A7A50;font-size:11px;font-weight:600;padding:4px 10px;border-radius:100px;margin-left:8px"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="8 12.5 11 15.5 16 9.5"/></svg> Ausgebucht</span>`
     : '';
@@ -1566,7 +1566,7 @@ function renderInseratCard(j, bewCount, acceptedCount, ausstehendCount, termine,
         </div>
         <div class="inserat-card-footer-actions">
           <a href="job-detail.html?id=${j.id}" class="inserat-details-link" onclick="event.stopPropagation()">Details ansehen →</a>
-          ${(window.ODOJ_SUPPORT && window.ODOJ_SUPPORT.active) ? `<button class="bew-btn" style="background:#FFF8E8;color:#A05000;border:1px solid rgba(232,160,32,.4)" onclick="event.stopPropagation();supportToggleJobStatus('${j.id}','${j.status === 'aktiv' ? 'inaktiv' : 'aktiv'}')">${j.status === 'aktiv' ? 'Pausieren' : 'Reaktivieren'}</button>` : ''}
+          ${(window.ODOJ_SUPPORT && window.ODOJ_SUPPORT.active && !alleVoll && !vorbei) ? `<button class="bew-btn" style="background:#FFF8E8;color:#A05000;border:1px solid rgba(232,160,32,.4)" onclick="event.stopPropagation();supportToggleJobStatus('${j.id}','${j.status === 'aktiv' ? 'inaktiv' : 'aktiv'}')">${j.status === 'aktiv' ? 'Pausieren' : 'Reaktivieren'}</button>` : ''}
           <button class="bew-count-badge"
             data-job-id="${j.id}" data-job-titel="${titelEsc}" data-job-datum="${j.datum || ''}" data-termin-id="${j._terminId || ''}"
             onclick="event.stopPropagation();openBewerbungen(this.dataset.jobId, this.dataset.jobTitel, this.dataset.jobDatum, this.dataset.terminId)">
