@@ -1,8 +1,8 @@
-// Legt für einen Job eine konsolidierte Rechnung an (eine Position pro
-// abgerechneter Bewerbung, siehe rechnung_erstellen_fuer_job() in der
-// Migration). Normalerweise löst das die geplante Funktion
-// "anwesenheit-abwicklung" automatisch aus, sobald der letzte Arbeitstag
-// vorbei und für alle Bewerbungen entschieden ist. Diese Funktion dient als
+// Legt für einen Job alle noch fehlenden Rechnungen an - eine Rechnung pro
+// bereits stattgefundenem Einsatztag (siehe rechnung_erstellen_fuer_job() /
+// rechnung_erstellen_fuer_termin() in der Migration). Normalerweise löst das
+// die geplante Funktion "anwesenheit-abwicklung" automatisch nach dem Ende
+// jedes Einsatztags aus. Diese Funktion dient als
 // manueller Weg für den Admin, falls eine Rechnung automatisch blockiert
 // wurde (jobs.rechnung_blockiert, siehe Block B2) und nach Prüfung doch
 // erstellt werden soll - läuft als der aufrufende Nutzer (nicht
@@ -48,11 +48,10 @@ serve(async (req) => {
       global: { headers: { Authorization: `Bearer ${token}` } },
     });
 
-    const { data: invoice, error: rpcErr } = await callerClient
-      .rpc("rechnung_erstellen_fuer_job", { p_job_id: jobId })
-      .single();
+    const { data: invoices, error: rpcErr } = await callerClient
+      .rpc("rechnung_erstellen_fuer_job", { p_job_id: jobId });
 
-    if (rpcErr || !invoice) {
+    if (rpcErr || !Array.isArray(invoices) || invoices.length === 0) {
       console.error("rechnung_erstellen_fuer_job RPC error:", rpcErr?.message);
       return json({ error: rpcErr?.message || "Rechnung konnte nicht angelegt werden." }, 400);
     }
@@ -64,7 +63,9 @@ serve(async (req) => {
     // B3: PDF einmalig unveränderlich im Storage ablegen (no-op, falls schon
     // vorhanden - rechnung_erstellen_fuer_job() ist idempotent und gibt bei
     // einem erneuten Aufruf dieselbe bestehende Rechnung zurück).
-    await persistRechnungPdf(admin, (invoice as any).id).catch((e: any) => console.error("persistRechnungPdf fehlgeschlagen:", e?.message || e));
+    for (const inv of invoices as any[]) {
+      await persistRechnungPdf(admin, inv.id).catch((e: any) => console.error("persistRechnungPdf fehlgeschlagen:", e?.message || e));
+    }
 
     const { data: settings } = await admin
       .from("einstellungen")
@@ -74,9 +75,11 @@ serve(async (req) => {
     // Kleinunternehmer: keine UID-Nummer nötig - versandbereit mit echter IBAN
     const versandBereit = isRealIban(iban);
 
+    const erste = (invoices as any[])[0];
     return json({
-      invoiceId: (invoice as any).id,
-      invoiceNumber: (invoice as any).invoice_number,
+      invoiceId: erste.id,
+      invoiceNumber: erste.invoice_number,
+      invoices: (invoices as any[]).map((i) => ({ invoiceId: i.id, invoiceNumber: i.invoice_number })),
       versandBereit,
     }, 200);
   } catch (error) {

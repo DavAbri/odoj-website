@@ -8,10 +8,10 @@
 //    (sofern nicht als "nicht gekommen" gemeldet), Jobber bekommt "Job
 //    erledigt, bitte bewerten", Arbeitgeber bekommt "Einsatz beendet, bitte
 //    bewerten" - beide nutzen die bereits vorhandene Bewertungsfunktion.
-// 3) Ist für ein Inserat der LETZTE Termin zu Ende und wurde noch keine
-//    Rechnung erstellt, wird jetzt (unabhängig/entkoppelt von Schritt 1+2)
-//    die konsolidierte ODOJ-Rechnung (alle Termine dieses Inserats) als
-//    eigene, separate Mail erstellt und verschickt.
+// 3) Ist ein Einsatztag (Termin) zu Ende und wurde für ihn noch keine
+//    Rechnung erstellt, wird (unabhängig/entkoppelt von Schritt 1+2) die
+//    ODOJ-Rechnung für GENAU diesen Tag erstellt und als eigene Mail
+//    verschickt (1-3 Personen je 15 €, ab 4 Personen pauschal 50 €).
 //
 // Kein manueller Klick mehr nötig. Meldet jemand über "Nichterscheinen
 // melden" (nicht-erschienen.html) nachträglich ein No-Show, ist das laut
@@ -144,13 +144,13 @@ serve(async (req) => {
       result.ende_mails++;
     }
 
-    // ── 3) Letzter Termin eines Inserats zu Ende: ODOJ-Rechnung (eigene Mail) ──
+    // ── 3) Einsatztag zu Ende: ODOJ-Rechnung für diesen Tag (eigene Mail) ──
     const { data: rechnungFaellig, error: rechErr } = await admin.rpc("faellige_rechnung_jobs");
     if (rechErr) result.fehler.push("faellige-rechnung-jobs: " + rechErr.message);
 
     for (const j of (rechnungFaellig as any[]) || []) {
       try {
-        const { data: invoice, error: rpcErr } = await admin.rpc("rechnung_erstellen_fuer_job", { p_job_id: j.job_id }).single();
+        const { data: invoice, error: rpcErr } = await admin.rpc("rechnung_erstellen_fuer_termin", { p_job_id: j.job_id, p_termin_id: j.termin_id ?? null }).single();
         if (rpcErr) throw rpcErr;
         await persistRechnungPdf(admin, (invoice as any).id).catch((e: any) => console.error("persistRechnungPdf fehlgeschlagen:", e?.message || e));
         await sendEmail(admin, { type: "rechnung_erstellt", recipientId: j.arbeitgeber_id, invoiceId: (invoice as any).id });
@@ -160,7 +160,7 @@ serve(async (req) => {
         // RPC filtert das schon), aber sicherheitshalber gleich behandelt
         // wie zuvor - kein Fehler, nur kein Rechnungs-Versand.
         if (!String(e?.message || "").includes("Keine abrechenbare Bewerbung")) {
-          result.fehler.push(`rechnung job ${j.job_id}: ${e?.message || e}`);
+          result.fehler.push(`rechnung job ${j.job_id} termin ${j.termin_id ?? "-"}: ${e?.message || e}`);
         }
       }
     }

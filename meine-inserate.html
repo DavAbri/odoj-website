@@ -925,7 +925,7 @@
               <textarea id="ins-beschr" placeholder="Aufgaben, Anforderungen, besondere Hinweise…"></textarea>
             </div>
             <p style="font-size:12px;color:var(--text-lt);background:var(--off);border-radius:8px;padding:10px 14px;margin-top:4px;">
-              Das Inserieren ist kostenlos. Pro vermittelter Arbeitskraft wird eine Vermittlungsgebühr von <strong>€ 15,00</strong> fällig, pauschal <strong>€ 50,00</strong> ab 4 Arbeitskräften an einem Termin oder pro Arbeitskraft bei Inseraten mit mindestens 4 Pflicht-Terminen – erst nach Ihrer Bestätigung der Anwesenheit.
+              Das Inserieren ist kostenlos. Pro vermittelter Arbeitskraft wird eine Vermittlungsgebühr von <strong>€ 15,00</strong> fällig, pauschal <strong>€ 50,00</strong> ab 4 Arbeitskräften an einem Termin – erst nach Ihrer Bestätigung der Anwesenheit.
             </p>
             <div style="display:flex;gap:10px">
               <button type="submit" class="if-submit" id="ins-btn" style="flex:1">Job speichern</button>
@@ -1710,7 +1710,6 @@ async function openBewerbungen(jobId, jobTitel, jobDatum, terminId) {
 
   const jobberIds = [...new Set(bewerbungen.map(b => b.jobber_id).filter(Boolean))];
   const acceptedBewIds = bewerbungen.filter(b => b.status === 'angenommen').map(b => b.id);
-  const bewIdsAll = bewerbungen.map(b => b.id);
   let profileMap = {};
   let bewMap = {};
   let vertragMap = {};
@@ -1724,13 +1723,19 @@ async function openBewerbungen(jobId, jobTitel, jobDatum, terminId) {
     odojSb.rpc('bewertung_reputation', { p_bewertet_ids: jobberIds, p_rolle: 'arbeitgeber' }),
     odojSb.from('vertraege').select('bewerbung_id, id')
       .in('bewerbung_id', acceptedBewIds.length ? acceptedBewIds : ['00000000-0000-0000-0000-000000000000']),
-    // Eine ODOJ-Rechnung pro Inserat (nicht pro Bewerbung) - stornierte zählen nicht
-    odojSb.from('invoices').select('invoice_number, payment_status')
+    // ODOJ-Rechnungen dieses Inserats: eine pro Einsatztag (termin_id), alte
+    // Sammelrechnungen haben termin_id = null und gelten für alle Tage.
+    // Stornierte zählen nicht.
+    odojSb.from('invoices').select('invoice_number, payment_status, termin_id')
       .eq('job_id', jobId).order('created_at', { ascending: false })
   ]);
   const invoiceMap = {};
-  const jobRechnung = (invoiceRes.data || []).find(i => i.payment_status !== 'storniert');
-  if (jobRechnung) bewIdsAll.forEach(id => { invoiceMap[id] = jobRechnung.invoice_number; });
+  const gueltigeRechnungen = (invoiceRes.data || []).filter(i => i.payment_status !== 'storniert');
+  bewerbungen.forEach(b => {
+    const r = gueltigeRechnungen.find(i => (i.termin_id || null) === (b.termin_id || null))
+           || gueltigeRechnungen.find(i => !i.termin_id);
+    if (r) invoiceMap[b.id] = r.invoice_number;
+  });
   profRes.data?.forEach(p => { profileMap[p.user_id] = p; });
   if (jobberIds.length) {
     const { data: qualis } = await odojSb.from('profil_dokumente').select('user_id').in('user_id', jobberIds);

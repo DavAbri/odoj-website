@@ -384,17 +384,21 @@ function einsatzErledigtArbeitgeberTemplate(
   </td></tr>`);
 }
 
-function rechnungErstelltTemplate(recipientName: string, invoiceNumber: string, jobTitel: string, amount: number, anzahl: number): string {
+function rechnungErstelltTemplate(recipientName: string, invoiceNumber: string, jobTitel: string, amount: number, anzahl: number, einsatzdatum: string | null = null): string {
   const greeting = recipientName ? `Hallo ${esc(recipientName)},` : "Hallo,";
   const fmt = (n: number) => n.toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const leistungText = anzahl > 1 ? `${anzahl} durchgeführte Vermittlungen` : "die Vermittlung des Einsatzes";
+  // Rechnung pro Einsatztag: den Tag nach dem Jobtitel nennen
+  const tagText = einsatzdatum
+    ? ` am <strong style="color:#0f1f3d">${esc(new Date(einsatzdatum + "T00:00:00").toLocaleDateString("de-AT", { day: "2-digit", month: "2-digit", year: "numeric" }))}</strong>`
+    : "";
   return baseTemplate(`
   <tr><td style="padding:36px 32px 28px">
     <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#E8A020;text-transform:uppercase;letter-spacing:.8px">Neue Rechnung</p>
     <h2 style="margin:0 0 20px;font-size:22px;font-weight:800;color:#0f1f3d;line-height:1.3">${greeting}</h2>
     <p style="margin:0 0 20px;font-size:15px;color:#444;line-height:1.7">
       anbei die Rechnung <strong style="color:#0f1f3d">${esc(invoiceNumber)}</strong> für ${leistungText}
-      <strong style="color:#0f1f3d">${esc(jobTitel)}</strong> über <strong style="color:#0f1f3d">€ ${fmt(amount)}</strong>.
+      <strong style="color:#0f1f3d">${esc(jobTitel)}</strong>${tagText} über <strong style="color:#0f1f3d">€ ${fmt(amount)}</strong>.
     </p>
     <p style="margin:0 0 24px;font-size:14px;color:#7a5500;background:#fff8e8;border-radius:8px;padding:12px 16px;line-height:1.6">
       Bitte gib bei der Überweisung als Verwendungszweck die Rechnungsnummer <strong>${esc(invoiceNumber)}</strong> an.
@@ -692,7 +696,7 @@ serve(async (req) => {
       const result = await fetchRechnungData(admin, invoiceId);
       if (!result) return new Response(JSON.stringify({ error: "Rechnung nicht gefunden" }), { status: 404, headers: cors });
       subject = `Deine Rechnung ${result.data.invoiceNumber} von ODOJ`;
-      html = rechnungErstelltTemplate(recipientName, result.data.invoiceNumber, result.data.job.titel || "", result.data.amount, result.data.positionen.length);
+      html = rechnungErstelltTemplate(recipientName, result.data.invoiceNumber, result.data.job.titel || "", result.data.amount, result.data.anzahlPersonen, result.data.einsatzdatum);
       const safeInvName = result.data.invoiceNumber.replace(/[^a-zA-Z0-9-]/g, "") || "Rechnung";
       const rechnungFilename = `Rechnung-${safeInvName}.pdf`;
       // B3: die im Storage abgelegte, unveränderliche Kopie als Anhang

@@ -41,6 +41,10 @@ export interface RechnungData {
     titel: string | null;
   };
   positionen: RechnungPosition[];
+  // Anzahl vermittelter Arbeitskräfte (Einzelzeilen) und - falls alle
+  // Positionen am selben Tag sind (Rechnung pro Einsatztag) - dieser Tag.
+  anzahlPersonen: number;
+  einsatzdatum: string | null;
   odojUidNummer: string | null;
   odojIban: string | null;
   odojKontoinhaber: string | null;
@@ -120,6 +124,11 @@ export async function fetchRechnungData(admin: any, invoiceId: string): Promise<
       },
       job: { titel: job?.titel || null },
       positionen,
+      anzahlPersonen: (items || []).length,
+      einsatzdatum: (() => {
+        const tage = [...new Set(((items || []) as any[]).map((it) => it.einsatzdatum).filter(Boolean))];
+        return tage.length === 1 ? String(tage[0]) : null;
+      })(),
       odojUidNummer: settingsMap["odoj_uid_nummer"] || null,
       odojIban: settingsMap["odoj_iban"] || null,
       odojKontoinhaber: settingsMap["odoj_kontoinhaber"] || null,

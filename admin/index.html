@@ -1483,8 +1483,8 @@
   // ── 4. Rechnungen pro Arbeitgeber ──
 
   // Name des Arbeitgebers ermitteln: zuerst über sein Profil, sonst über den
-  // Firmennamen des Jobs (invoices.job_id, eine Rechnung pro Job seit der
-  // Umstellung auf konsolidierte, itemisierte Rechnungen). Da nicht jede
+  // Firmennamen des Jobs (invoices.job_id; seit 03.12.2026 eine Rechnung pro
+  // Einsatztag, davor eine konsolidierte Rechnung pro Job). Da nicht jede
   // einzelne Rechnung den Job noch auflösen kann (z.B. wenn er inzwischen
   // gelöscht wurde), wird über ALLE Rechnungen dieses Arbeitgebers gesucht,
   // bis ein Name gefunden wird.
@@ -1547,7 +1547,7 @@
       return `<div class="detail-row" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);gap:10px">
         <div style="min-width:0">
           <div style="font-size:13px;font-weight:600;color:var(--navy)">${agName} · ${r.invoice_number || ''}</div>
-          <div style="font-size:12px;color:var(--text2)">${jobTitel} · ${fmtDate(r.issued_at || r.created_at)} · ${fmtEuro(r.amount)}</div>
+          <div style="font-size:12px;color:var(--text2)">${jobTitel}${r.einsatzdatum ? ' (Einsatz ' + fmtDate(r.einsatzdatum) + ')' : ''} · ${fmtDate(r.issued_at || r.created_at)} · ${fmtEuro(r.amount)}</div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0">
           ${statusBadge(r.payment_status || 'offen')}
