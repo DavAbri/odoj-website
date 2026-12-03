@@ -593,8 +593,10 @@
     <div class="mr-grid">
       <div class="mr-voll"><label class="nd-label" for="mr-ag">Für wen (Arbeitgeber)</label>
         <select class="mr-input" id="mr-ag" onchange="mrArbeitgeberGewaehlt()"></select></div>
-      <div class="mr-voll"><label class="nd-label" for="mr-job">Inserat</label>
+      <div class="mr-voll"><label class="nd-label" for="mr-job">Inserat oder eigener Text</label>
         <select class="mr-input" id="mr-job" onchange="mrInseratGewaehlt()"></select></div>
+      <div class="mr-voll" id="mr-text-wrap" style="display:none"><label class="nd-label" for="mr-text">Eigener Text (steht als Tätigkeit auf der Rechnung)</label>
+        <input class="mr-input" id="mr-text" maxlength="150" placeholder="z. B. Servicekräfte Weihnachtsfeier"></div>
       <div><label class="nd-label" for="mr-datum">Datum des Einsatzes</label><input type="date" class="mr-input" id="mr-datum"></div>
       <div><label class="nd-label" for="mr-anzahl">Anzahl Personen</label><input type="number" min="1" step="1" class="mr-input" id="mr-anzahl" value="1" oninput="mrSumme()"></div>
     </div>
@@ -1571,7 +1573,7 @@
     const list = allRechnungen.filter(r => r.arbeitgeber_id === agId);
     const rows = list.map(r => {
       const job = findJob(r.job_id);
-      const jobTitel = escHtml(job?.titel || 'Unbekannter Job') + (r.manuell ? ' <span class="badge badge-gray">händisch</span>' : '');
+      const jobTitel = escHtml(job?.titel || r.titel || 'Unbekannter Job') + (r.manuell ? ' <span class="badge badge-gray">händisch</span>' : '');
       const id  = String(r.id).replace(/'/g, "\\'");
       const aktionen = r.payment_status === 'storniert'
         ? `<button class="btn-sm btn-secondary" onclick="setRechnungStatus('${id}','${agId}','offen')">Stornierung aufheben</button>`
@@ -1616,6 +1618,8 @@
     document.getElementById('mr-ag').innerHTML = '<option value="">– Arbeitgeber wählen –</option>' +
       ags.map(n => `<option value="${escAttr(n.user_id)}">${escHtml(nutzerName(n))}${n.email ? ' (' + escHtml(n.email) + ')' : ''}</option>`).join('');
     document.getElementById('mr-job').innerHTML = '<option value="">– zuerst Arbeitgeber wählen –</option>';
+    document.getElementById('mr-text').value = '';
+    document.getElementById('mr-text-wrap').style.display = 'none';
     document.getElementById('mr-datum').value = mrHeute();
     document.getElementById('mr-anzahl').value = 1;
     document.getElementById('mr-fehler').style.display = 'none';
@@ -1629,12 +1633,16 @@
       .sort((a, b) => String(b.datum || '').localeCompare(String(a.datum || '')));
     document.getElementById('mr-job').innerHTML = !agId
       ? '<option value="">– zuerst Arbeitgeber wählen –</option>'
-      : jobs.length
-        ? '<option value="">– Inserat wählen –</option>' + jobs.map(j => `<option value="${escAttr(j.id)}">${escHtml(j.titel || 'Ohne Titel')}${j.datum ? ' – ' + fmtDate(j.datum) : ''}</option>`).join('')
-        : '<option value="">Dieser Arbeitgeber hat keine Inserate</option>';
+      : '<option value="">– Inserat wählen –</option>'
+        + '<option value="__text__">✎ Eigenen Text eingeben</option>'
+        + jobs.map(j => `<option value="${escAttr(j.id)}">${escHtml(j.titel || 'Ohne Titel')}${j.datum ? ' – ' + fmtDate(j.datum) : ''}</option>`).join('');
+    mrInseratGewaehlt();
   }
   function mrInseratGewaehlt() {
-    const job = findJob(document.getElementById('mr-job').value);
+    const wahl = document.getElementById('mr-job').value;
+    document.getElementById('mr-text-wrap').style.display = wahl === '__text__' ? '' : 'none';
+    if (wahl === '__text__') document.getElementById('mr-text').focus();
+    const job = findJob(wahl);
     if (job?.datum) document.getElementById('mr-datum').value = String(job.datum).slice(0, 10);
   }
   function mrBetrag(n) { return n >= 4 ? 50 : n * 15; }
@@ -1649,14 +1657,17 @@
     el.textContent = text; el.style.display = 'block';
   }
   async function mrSenden() {
+    const wahl = document.getElementById('mr-job').value;
     const daten = {
       arbeitgeberId: document.getElementById('mr-ag').value,
-      jobId: document.getElementById('mr-job').value,
+      jobId: wahl === '__text__' ? '' : wahl,
+      titel: wahl === '__text__' ? document.getElementById('mr-text').value.trim() : '',
       datum: document.getElementById('mr-datum').value,
       anzahl: parseInt(document.getElementById('mr-anzahl').value, 10),
     };
     if (!daten.arbeitgeberId) return mrFehler('Bitte einen Arbeitgeber wählen.');
-    if (!daten.jobId) return mrFehler('Bitte ein Inserat wählen.');
+    if (!wahl) return mrFehler('Bitte ein Inserat wählen oder „Eigenen Text eingeben“.');
+    if (wahl === '__text__' && !daten.titel) return mrFehler('Bitte den eigenen Text eintragen.');
     if (!daten.datum) return mrFehler('Bitte das Datum eintragen.');
     if (!(daten.anzahl >= 1)) return mrFehler('Bitte die Anzahl Personen eintragen (mindestens 1).');
     document.getElementById('mr-fehler').style.display = 'none';
@@ -1664,7 +1675,7 @@
     const ag = findNutzer(daten.arbeitgeberId);
     const job = findJob(daten.jobId);
     const summe = mrSumme();
-    if (!confirm(`Rechnung über ${fmtEuro(summe)} an „${nutzerName(ag)}“\nInserat: ${job?.titel || ''}\nDatum: ${fmtDate(daten.datum)}, ${daten.anzahl} ${daten.anzahl === 1 ? 'Person' : 'Personen'}\n\njetzt erstellen und per Mail senden? Das kann nicht rückgängig gemacht werden (nur stornieren).`)) return;
+    if (!confirm(`Rechnung über ${fmtEuro(summe)} an „${nutzerName(ag)}“\n${job ? 'Inserat: ' + job.titel : 'Text: ' + daten.titel}\nDatum: ${fmtDate(daten.datum)}, ${daten.anzahl} ${daten.anzahl === 1 ? 'Person' : 'Personen'}\n\njetzt erstellen und per Mail senden? Das kann nicht rückgängig gemacht werden (nur stornieren).`)) return;
 
     const btn = document.getElementById('mr-senden');
     btn.disabled = true; btn.textContent = 'Wird gesendet…';

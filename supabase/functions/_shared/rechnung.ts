@@ -56,13 +56,16 @@ export interface RechnungData {
 export async function fetchRechnungData(admin: any, invoiceId: string): Promise<{ data: RechnungData; arbeitgeberId: string; pdfPfad: string | null } | null> {
   const { data: invoice } = await admin
     .from("invoices")
-    .select("id, invoice_number, job_id, arbeitgeber_id, amount, issued_at, due_at, pdf_pfad")
+    .select("id, invoice_number, job_id, arbeitgeber_id, amount, issued_at, due_at, pdf_pfad, titel")
     .eq("id", invoiceId)
     .single();
   if (!invoice) return null;
 
   const [{ data: job }, { data: items }] = await Promise.all([
-    admin.from("jobs").select("titel").eq("id", invoice.job_id).maybeSingle(),
+    // Händische Rechnung mit eigenem Text: kein Inserat (job_id leer)
+    invoice.job_id
+      ? admin.from("jobs").select("titel").eq("id", invoice.job_id).maybeSingle()
+      : Promise.resolve({ data: null }),
     admin.from("invoice_items").select("beschreibung, einsatzdatum, betrag, bewerbungen(jobber_id)").eq("invoice_id", invoice.id).order("einsatzdatum"),
   ]);
 
@@ -122,7 +125,7 @@ export async function fetchRechnungData(admin: any, invoiceId: string): Promise<
         adresse_plz: agProfile?.adresse_plz || null,
         adresse_ort: agProfile?.adresse_ort || null,
       },
-      job: { titel: job?.titel || null },
+      job: { titel: job?.titel || invoice.titel || null },
       positionen,
       anzahlPersonen: (items || []).length,
       einsatzdatum: (() => {

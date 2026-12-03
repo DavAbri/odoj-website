@@ -1,5 +1,5 @@
 // Händische Rechnung aus dem Admin-Bereich (03.12.2026): Arbeitgeber +
-// Inserat + Datum + Anzahl Personen. Legt die Rechnung mit der nächsten
+// Inserat (oder eigener Text) + Datum + Anzahl Personen. Legt die Rechnung mit der nächsten
 // fortlaufenden Rechnungsnummer an (rechnung_manuell_erstellen() in der
 // Migration, Betrag wie automatisch: 15 € pro Person, ab 4 pauschal 50 €), legt das PDF unveränderlich im Storage ab
 // und verschickt sie per Mail an den Arbeitgeber - genau wie eine
@@ -35,6 +35,7 @@ serve(async (req) => {
     const { data: invoice, error: rpcErr } = await admin.rpc("rechnung_manuell_erstellen", {
       p_arbeitgeber_id: b?.arbeitgeberId || null,
       p_job_id: b?.jobId || null,
+      p_titel: b?.jobId ? null : String(b?.titel || "").trim() || null,
       p_datum: b?.datum || null,
       p_anzahl: Number.isInteger(Number(b?.anzahl)) ? Number(b.anzahl) : null,
     }).single();
