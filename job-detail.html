@@ -63,20 +63,23 @@
   color: rgba(255,255,255,.65); font-size: 14px; font-weight: 300;
 }
 .jd-hero-meta-item svg { opacity: .6; flex-shrink: 0; }
-.jd-firma-name { font-size: 17px; color: rgba(255,255,255,.75); font-weight: 400; }
+.jd-firma-name { font-size: 17px; color: rgba(255,255,255,.75); font-weight: 400; overflow-wrap: anywhere; }
+.jd-hero h1 { overflow-wrap: anywhere; }
 
 /* ── MAIN LAYOUT ── */
 .jd-main {
   background: var(--off);
   padding: 52px 60px 80px;
   display: grid;
-  grid-template-columns: 1fr 340px;
+  /* minmax(0, ...) statt 1fr: lange Inhalte (z. B. Firmenname) dürfen die
+     Spalte nie breiter als den Bildschirm machen (Handy schnitt rechts ab) */
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 32px;
   align-items: start;
 }
 
 /* ── LEFT: DETAILS ── */
-.jd-left {}
+.jd-left { min-width: 0; }
 .jd-section {
   background: var(--white);
   border: 1.5px solid var(--gray-lt);
@@ -109,6 +112,7 @@
   font-size: 15px; color: var(--text-mid);
   line-height: 1.75; font-weight: 300;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 .jd-req-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .jd-req-list li {
@@ -221,7 +225,7 @@
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 16px; font-weight: 700; color: var(--navy);
   margin-bottom: 4px;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 .jd-ag-sub {
   font-size: 13px; color: var(--text-lt); font-weight: 300;
@@ -255,7 +259,7 @@
 /* ── RESPONSIVE ── */
 @media (max-width: 900px) {
   .jd-hero { padding: calc(var(--nav-h) + 28px) 24px 40px; }
-  .jd-main { grid-template-columns: 1fr; padding: 28px 24px 60px; gap: 20px; }
+  .jd-main { grid-template-columns: minmax(0, 1fr); padding: 28px 24px 60px; gap: 20px; }
   .jd-apply-box { position: static; }
   .jd-section { padding: 22px 20px; }
 }
