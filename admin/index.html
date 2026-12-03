@@ -219,11 +219,9 @@
     .mr-grid .mr-voll { grid-column: 1 / -1; }
     .mr-input { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 13px; color: var(--text); background: #fff; box-sizing: border-box; }
     .mr-input:focus { outline: none; border-color: var(--navy); }
-    .mr-pos { display: grid; grid-template-columns: 140px 1fr 110px 34px; gap: 8px; align-items: center; margin-bottom: 8px; }
-    .mr-pos-kopf { font-size: 11px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .4px; }
     .mr-summe { display: flex; justify-content: space-between; align-items: center; background: var(--bg); border-radius: 10px; padding: 12px 16px; margin: 14px 0 18px; font-weight: 700; color: var(--navy); }
     .mr-fehler { font-size: 13px; color: #991b1b; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; display: none; }
-    @media (max-width: 560px) { .mr-grid { grid-template-columns: 1fr; } .mr-pos { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .mr-grid { grid-template-columns: 1fr; } }
 
     .nd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin-bottom: 24px; }
     .nd-field { min-width: 0; }
@@ -585,33 +583,22 @@
 
 <!-- Händische Rechnung erstellen -->
 <div class="modal-overlay" id="manuell-rechnung-modal">
-  <div class="modal-box" style="max-width:760px">
+  <div class="modal-box" style="max-width:560px">
     <div class="modal-header">
       <div class="modal-title">Rechnung erstellen</div>
       <button class="modal-close" onclick="closeModal('manuell-rechnung-modal')">✕</button>
     </div>
-    <div class="section-note" style="margin-bottom:16px">Die Rechnungsnummer wird beim Senden automatisch vergeben (fortlaufend). Die Rechnung geht als PDF per Mail an den Arbeitgeber (Kopie an info@odoj.at) und erscheint in seinem Profil – genau wie eine automatische Rechnung.</div>
+    <div class="section-note" style="margin-bottom:16px">Betrag wie bei der automatischen Rechnung: 15 € pro Person, ab 4 Personen pauschal 50 €. Rechnungsnummer wird automatisch vergeben. Die Rechnung geht als PDF per Mail an den Arbeitgeber (Kopie an info@odoj.at) und erscheint in seinem Profil.</div>
     <div class="mr-fehler" id="mr-fehler"></div>
-    <div class="nd-section-title" style="margin-top:0;padding-top:0;border-top:none">Empfänger</div>
     <div class="mr-grid">
-      <div class="mr-voll"><label class="nd-label" for="mr-ag">Arbeitgeber</label>
+      <div class="mr-voll"><label class="nd-label" for="mr-ag">Für wen (Arbeitgeber)</label>
         <select class="mr-input" id="mr-ag" onchange="mrArbeitgeberGewaehlt()"></select></div>
-      <div class="mr-voll"><label class="nd-label" for="mr-firma">Firmenname</label><input class="mr-input" id="mr-firma"></div>
-      <div class="mr-voll"><label class="nd-label" for="mr-adresse">Straße und Hausnummer</label><input class="mr-input" id="mr-adresse"></div>
-      <div><label class="nd-label" for="mr-plz">PLZ</label><input class="mr-input" id="mr-plz"></div>
-      <div><label class="nd-label" for="mr-ort">Ort</label><input class="mr-input" id="mr-ort"></div>
+      <div class="mr-voll"><label class="nd-label" for="mr-job">Inserat</label>
+        <select class="mr-input" id="mr-job" onchange="mrInseratGewaehlt()"></select></div>
+      <div><label class="nd-label" for="mr-datum">Datum des Einsatzes</label><input type="date" class="mr-input" id="mr-datum"></div>
+      <div><label class="nd-label" for="mr-anzahl">Anzahl Personen</label><input type="number" min="1" step="1" class="mr-input" id="mr-anzahl" value="1" oninput="mrSumme()"></div>
     </div>
-    <div class="nd-section-title">Rechnungsdetails</div>
-    <div class="mr-grid">
-      <div><label class="nd-label" for="mr-datum">Rechnungsdatum</label><input type="date" class="mr-input" id="mr-datum" onchange="mrFaelligNachziehen()"></div>
-      <div><label class="nd-label" for="mr-faellig">Fälligkeitsdatum</label><input type="date" class="mr-input" id="mr-faellig"></div>
-      <div class="mr-voll"><label class="nd-label" for="mr-titel">Tätigkeit</label><input class="mr-input" id="mr-titel" placeholder="z. B. Kellner/in für Firmenfeier"></div>
-    </div>
-    <div class="nd-section-title">Leistungspositionen</div>
-    <div class="mr-pos"><span class="mr-pos-kopf">Datum</span><span class="mr-pos-kopf">Leistung</span><span class="mr-pos-kopf">Betrag (€)</span><span></span></div>
-    <div id="mr-positionen"></div>
-    <button class="btn-sm btn-secondary" onclick="mrPositionHinzu()">+ Position</button>
-    <div class="mr-summe"><span>Rechnungsbetrag gesamt</span><span id="mr-summe">€ 0,00</span></div>
+    <div class="mr-summe"><span>Rechnungsbetrag</span><span id="mr-summe">€ 15,00</span></div>
     <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
       <button class="btn-sm btn-secondary" style="padding:10px 16px;font-size:13px" onclick="closeModal('manuell-rechnung-modal')">Abbrechen</button>
       <button class="btn-sm btn-success" style="padding:10px 16px;font-size:13px" id="mr-senden" onclick="mrSenden()">Rechnung erstellen und senden</button>
@@ -1584,7 +1571,7 @@
     const list = allRechnungen.filter(r => r.arbeitgeber_id === agId);
     const rows = list.map(r => {
       const job = findJob(r.job_id);
-      const jobTitel = escHtml(r.titel || job?.titel || 'Unbekannter Job') + (r.manuell ? ' <span class="badge badge-gray">händisch</span>' : '');
+      const jobTitel = escHtml(job?.titel || 'Unbekannter Job') + (r.manuell ? ' <span class="badge badge-gray">händisch</span>' : '');
       const id  = String(r.id).replace(/'/g, "\\'");
       const aktionen = r.payment_status === 'storniert'
         ? `<button class="btn-sm btn-secondary" onclick="setRechnungStatus('${id}','${agId}','offen')">Stornierung aufheben</button>`
@@ -1622,80 +1609,62 @@
   }
 
   // ── Händische Rechnung ──
-  function mrHeute(plusTage = 0) {
-    const d = new Date(); d.setDate(d.getDate() + plusTage);
-    return d.toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
-  }
+  function mrHeute() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' }); }
   function openManuelleRechnung() {
     const ags = allNutzer.filter(n => n.rolle === 'arbeitgeber')
       .sort((a, b) => nutzerName(a).localeCompare(nutzerName(b)));
     document.getElementById('mr-ag').innerHTML = '<option value="">– Arbeitgeber wählen –</option>' +
       ags.map(n => `<option value="${escAttr(n.user_id)}">${escHtml(nutzerName(n))}${n.email ? ' (' + escHtml(n.email) + ')' : ''}</option>`).join('');
-    ['mr-firma', 'mr-adresse', 'mr-plz', 'mr-ort', 'mr-titel'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('mr-job').innerHTML = '<option value="">– zuerst Arbeitgeber wählen –</option>';
     document.getElementById('mr-datum').value = mrHeute();
-    document.getElementById('mr-faellig').value = mrHeute(14);
-    document.getElementById('mr-positionen').innerHTML = '';
+    document.getElementById('mr-anzahl').value = 1;
     document.getElementById('mr-fehler').style.display = 'none';
     document.getElementById('mr-senden').disabled = false;
-    mrPositionHinzu();
+    mrSumme();
     openModal('manuell-rechnung-modal');
   }
   function mrArbeitgeberGewaehlt() {
-    const n = findNutzer(document.getElementById('mr-ag').value);
-    document.getElementById('mr-firma').value   = n ? (n.firmenname || nutzerName(n)) : '';
-    document.getElementById('mr-adresse').value = n?.adresse || '';
-    document.getElementById('mr-plz').value     = n?.adresse_plz || '';
-    document.getElementById('mr-ort').value     = n?.adresse_ort || '';
+    const agId = document.getElementById('mr-ag').value;
+    const jobs = allJobs.filter(j => j.arbeitgeber_id === agId)
+      .sort((a, b) => String(b.datum || '').localeCompare(String(a.datum || '')));
+    document.getElementById('mr-job').innerHTML = !agId
+      ? '<option value="">– zuerst Arbeitgeber wählen –</option>'
+      : jobs.length
+        ? '<option value="">– Inserat wählen –</option>' + jobs.map(j => `<option value="${escAttr(j.id)}">${escHtml(j.titel || 'Ohne Titel')}${j.datum ? ' – ' + fmtDate(j.datum) : ''}</option>`).join('')
+        : '<option value="">Dieser Arbeitgeber hat keine Inserate</option>';
   }
-  function mrFaelligNachziehen() {
-    const d = document.getElementById('mr-datum').value;
-    if (!d) return;
-    const f = new Date(d + 'T12:00:00'); f.setDate(f.getDate() + 14);
-    document.getElementById('mr-faellig').value = f.toISOString().slice(0, 10);
+  function mrInseratGewaehlt() {
+    const job = findJob(document.getElementById('mr-job').value);
+    if (job?.datum) document.getElementById('mr-datum').value = String(job.datum).slice(0, 10);
   }
-  function mrPositionHinzu() {
-    const div = document.createElement('div');
-    div.className = 'mr-pos';
-    div.innerHTML = `<input type="date" class="mr-input mr-p-datum">
-      <input class="mr-input mr-p-text" placeholder="z. B. Vermittlung – 3 Arbeitskräfte">
-      <input type="number" step="0.01" min="0" class="mr-input mr-p-betrag" placeholder="0,00" oninput="mrSumme()">
-      <button class="btn-sm btn-danger" title="Position entfernen" onclick="this.parentElement.remove(); mrSumme()">✕</button>`;
-    document.getElementById('mr-positionen').appendChild(div);
-    mrSumme();
-  }
-  function mrPositionenLesen() {
-    return [...document.querySelectorAll('#mr-positionen .mr-pos')].map(z => ({
-      datum: z.querySelector('.mr-p-datum').value || null,
-      beschreibung: z.querySelector('.mr-p-text').value.trim(),
-      betrag: Math.round(parseFloat(String(z.querySelector('.mr-p-betrag').value).replace(',', '.')) * 100) / 100,
-    }));
-  }
+  function mrBetrag(n) { return n >= 4 ? 50 : n * 15; }
   function mrSumme() {
-    const s = mrPositionenLesen().reduce((a, p) => a + (isFinite(p.betrag) ? p.betrag : 0), 0);
-    document.getElementById('mr-summe').textContent = fmtEuro(s);
-    return s;
+    const n = parseInt(document.getElementById('mr-anzahl').value, 10);
+    const betrag = n >= 1 ? mrBetrag(n) : 0;
+    document.getElementById('mr-summe').textContent = fmtEuro(betrag) + (n >= 4 ? ' (Pauschale)' : n >= 1 ? ` (${n} × 15 €)` : '');
+    return betrag;
   }
   function mrFehler(text) {
     const el = document.getElementById('mr-fehler');
     el.textContent = text; el.style.display = 'block';
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   async function mrSenden() {
-    const v = id => document.getElementById(id).value.trim();
     const daten = {
-      arbeitgeberId: v('mr-ag'), firmenname: v('mr-firma'), adresse: v('mr-adresse'), plz: v('mr-plz'), ort: v('mr-ort'),
-      issuedAt: v('mr-datum'), dueAt: v('mr-faellig'), titel: v('mr-titel'), positionen: mrPositionenLesen(),
+      arbeitgeberId: document.getElementById('mr-ag').value,
+      jobId: document.getElementById('mr-job').value,
+      datum: document.getElementById('mr-datum').value,
+      anzahl: parseInt(document.getElementById('mr-anzahl').value, 10),
     };
     if (!daten.arbeitgeberId) return mrFehler('Bitte einen Arbeitgeber wählen.');
-    if (!daten.firmenname) return mrFehler('Bitte den Firmennamen eintragen.');
-    if (!daten.issuedAt || !daten.dueAt || daten.dueAt < daten.issuedAt) return mrFehler('Bitte Rechnungs- und Fälligkeitsdatum prüfen (Fälligkeit nicht vor dem Rechnungsdatum).');
-    if (!daten.titel) return mrFehler('Bitte die Tätigkeit eintragen.');
-    if (!daten.positionen.length) return mrFehler('Bitte mindestens eine Position eintragen.');
-    if (daten.positionen.some(p => !p.beschreibung || !isFinite(p.betrag) || p.betrag <= 0)) return mrFehler('Jede Position braucht eine Leistung und einen Betrag über 0.');
+    if (!daten.jobId) return mrFehler('Bitte ein Inserat wählen.');
+    if (!daten.datum) return mrFehler('Bitte das Datum eintragen.');
+    if (!(daten.anzahl >= 1)) return mrFehler('Bitte die Anzahl Personen eintragen (mindestens 1).');
     document.getElementById('mr-fehler').style.display = 'none';
 
+    const ag = findNutzer(daten.arbeitgeberId);
+    const job = findJob(daten.jobId);
     const summe = mrSumme();
-    if (!confirm(`Rechnung über ${fmtEuro(summe)} an „${daten.firmenname}“ jetzt erstellen und per Mail senden?\n\nDas kann nicht rückgängig gemacht werden (nur stornieren).`)) return;
+    if (!confirm(`Rechnung über ${fmtEuro(summe)} an „${nutzerName(ag)}“\nInserat: ${job?.titel || ''}\nDatum: ${fmtDate(daten.datum)}, ${daten.anzahl} ${daten.anzahl === 1 ? 'Person' : 'Personen'}\n\njetzt erstellen und per Mail senden? Das kann nicht rückgängig gemacht werden (nur stornieren).`)) return;
 
     const btn = document.getElementById('mr-senden');
     btn.disabled = true; btn.textContent = 'Wird gesendet…';

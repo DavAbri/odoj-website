@@ -1,6 +1,7 @@
-// Händische Rechnung aus dem Admin-Bereich (03.12.2026): legt die Rechnung
-// mit der nächsten fortlaufenden Rechnungsnummer an (rechnung_manuell_
-// erstellen() in der Migration), legt das PDF unveränderlich im Storage ab
+// Händische Rechnung aus dem Admin-Bereich (03.12.2026): Arbeitgeber +
+// Inserat + Datum + Anzahl Personen. Legt die Rechnung mit der nächsten
+// fortlaufenden Rechnungsnummer an (rechnung_manuell_erstellen() in der
+// Migration, Betrag wie automatisch: 15 € pro Person, ab 4 pauschal 50 €), legt das PDF unveränderlich im Storage ab
 // und verschickt sie per Mail an den Arbeitgeber - genau wie eine
 // automatische Rechnung (gleiche Mail, gleicher Anhang, BCC an info@odoj.at).
 // Nur für Admins.
@@ -31,24 +32,11 @@ serve(async (req) => {
     if (!nutzer || !ADMIN_EMAILS.includes(nutzer.email)) return json({ error: "Nur für Admins." }, 403);
 
     const b = await req.json().catch(() => ({}));
-    const positionen = Array.isArray(b?.positionen)
-      ? b.positionen.map((p: any) => ({
-          beschreibung: String(p?.beschreibung || "").trim(),
-          datum: p?.datum ? String(p.datum) : null,
-          betrag: Number(p?.betrag),
-        }))
-      : [];
-
     const { data: invoice, error: rpcErr } = await admin.rpc("rechnung_manuell_erstellen", {
       p_arbeitgeber_id: b?.arbeitgeberId || null,
-      p_titel: b?.titel || "",
-      p_issued_at: b?.issuedAt || null,
-      p_due_at: b?.dueAt || null,
-      p_firmenname: b?.firmenname || "",
-      p_adresse: b?.adresse || "",
-      p_plz: b?.plz || "",
-      p_ort: b?.ort || "",
-      p_positionen: positionen,
+      p_job_id: b?.jobId || null,
+      p_datum: b?.datum || null,
+      p_anzahl: Number.isInteger(Number(b?.anzahl)) ? Number(b.anzahl) : null,
     }).single();
 
     if (rpcErr || !invoice) {

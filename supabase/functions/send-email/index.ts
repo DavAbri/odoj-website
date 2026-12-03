@@ -384,10 +384,10 @@ function einsatzErledigtArbeitgeberTemplate(
   </td></tr>`);
 }
 
-function rechnungErstelltTemplate(recipientName: string, invoiceNumber: string, jobTitel: string, amount: number, anzahl: number, einsatzdatum: string | null = null, manuell = false): string {
+function rechnungErstelltTemplate(recipientName: string, invoiceNumber: string, jobTitel: string, amount: number, anzahl: number, einsatzdatum: string | null = null): string {
   const greeting = recipientName ? `Hallo ${esc(recipientName)},` : "Hallo,";
   const fmt = (n: number) => n.toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const leistungText = manuell ? "" : anzahl > 1 ? `${anzahl} durchgeführte Vermittlungen` : "die Vermittlung des Einsatzes";
+  const leistungText = anzahl > 1 ? `${anzahl} durchgeführte Vermittlungen` : "die Vermittlung des Einsatzes";
   // Rechnung pro Einsatztag: den Tag nach dem Jobtitel nennen
   const tagText = einsatzdatum
     ? ` am <strong style="color:#0f1f3d">${esc(new Date(einsatzdatum + "T00:00:00").toLocaleDateString("de-AT", { day: "2-digit", month: "2-digit", year: "numeric" }))}</strong>`
@@ -696,7 +696,7 @@ serve(async (req) => {
       const result = await fetchRechnungData(admin, invoiceId);
       if (!result) return new Response(JSON.stringify({ error: "Rechnung nicht gefunden" }), { status: 404, headers: cors });
       subject = `Deine Rechnung ${result.data.invoiceNumber} von ODOJ`;
-      html = rechnungErstelltTemplate(recipientName, result.data.invoiceNumber, result.data.job.titel || "", result.data.amount, result.data.anzahlPersonen, result.data.einsatzdatum, result.data.manuell);
+      html = rechnungErstelltTemplate(recipientName, result.data.invoiceNumber, result.data.job.titel || "", result.data.amount, result.data.anzahlPersonen, result.data.einsatzdatum);
       const safeInvName = result.data.invoiceNumber.replace(/[^a-zA-Z0-9-]/g, "") || "Rechnung";
       const rechnungFilename = `Rechnung-${safeInvName}.pdf`;
       // B3: die im Storage abgelegte, unveränderliche Kopie als Anhang

@@ -45,8 +45,6 @@ export interface RechnungData {
   // Positionen am selben Tag sind (Rechnung pro Einsatztag) - dieser Tag.
   anzahlPersonen: number;
   einsatzdatum: string | null;
-  // Händisch im Admin-Bereich erstellt (freie Zeilen statt Vermittlungen)
-  manuell: boolean;
   odojUidNummer: string | null;
   odojIban: string | null;
   odojKontoinhaber: string | null;
@@ -58,17 +56,14 @@ export interface RechnungData {
 export async function fetchRechnungData(admin: any, invoiceId: string): Promise<{ data: RechnungData; arbeitgeberId: string; pdfPfad: string | null } | null> {
   const { data: invoice } = await admin
     .from("invoices")
-    .select("id, invoice_number, job_id, arbeitgeber_id, amount, issued_at, due_at, pdf_pfad, manuell, titel, empfaenger_firmenname, empfaenger_adresse, empfaenger_plz, empfaenger_ort")
+    .select("id, invoice_number, job_id, arbeitgeber_id, amount, issued_at, due_at, pdf_pfad")
     .eq("id", invoiceId)
     .single();
   if (!invoice) return null;
 
   const [{ data: job }, { data: items }] = await Promise.all([
-    invoice.job_id
-      ? admin.from("jobs").select("titel").eq("id", invoice.job_id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    admin.from("invoice_items").select("beschreibung, einsatzdatum, betrag, bewerbungen(jobber_id)").eq("invoice_id", invoice.id)
-      .order("einsatzdatum", { nullsFirst: false }).order("created_at").order("id"),
+    admin.from("jobs").select("titel").eq("id", invoice.job_id).maybeSingle(),
+    admin.from("invoice_items").select("beschreibung, einsatzdatum, betrag, bewerbungen(jobber_id)").eq("invoice_id", invoice.id).order("einsatzdatum"),
   ]);
 
   // Zusammenfassen: eine Zeile pro Termin (Einsatzdatum) mit Anzahl + Summe;
@@ -90,14 +85,7 @@ export async function fetchRechnungData(admin: any, invoiceId: string): Promise<
     gruppen.set(key, g);
   }
   let nr = 0;
-  // Händische Rechnung (Admin-Bereich): Zeilen genau so, wie eingetragen.
-  const positionen: RechnungPosition[] = invoice.manuell
-    ? ((items || []) as any[]).map((it) => ({
-        beschreibung: String(it.beschreibung || ""),
-        einsatzdatum: it.einsatzdatum || null,
-        betrag: Number(it.betrag),
-      }))
-    : [...gruppen.values()].map((g) => ({
+  const positionen: RechnungPosition[] = [...gruppen.values()].map((g) => ({
     beschreibung: g.art === "mehrtag"
       ? `${g.titel} – Arbeitskraft ${++nr}, Mehrtages-Pauschale (${g.anzahl} ${g.anzahl === 1 ? "Termin" : "Termine"})`
       : g.art === "pauschale"
@@ -128,22 +116,13 @@ export async function fetchRechnungData(admin: any, invoiceId: string): Promise<
       issuedAt: invoice.issued_at,
       dueAt: invoice.due_at,
       amount: Number(invoice.amount),
-      // Händische Rechnung: Empfänger-Angaben so, wie sie eingetragen wurden.
-      arbeitgeber: invoice.manuell
-        ? {
-            firmenname: invoice.empfaenger_firmenname || null,
-            adresse: invoice.empfaenger_adresse || null,
-            adresse_plz: invoice.empfaenger_plz || null,
-            adresse_ort: invoice.empfaenger_ort || null,
-          }
-        : {
-            firmenname: agProfile?.firmenname || null,
-            adresse: agProfile?.adresse || null,
-            adresse_plz: agProfile?.adresse_plz || null,
-            adresse_ort: agProfile?.adresse_ort || null,
-          },
-      job: { titel: invoice.titel || job?.titel || null },
-      manuell: !!invoice.manuell,
+      arbeitgeber: {
+        firmenname: agProfile?.firmenname || null,
+        adresse: agProfile?.adresse || null,
+        adresse_plz: agProfile?.adresse_plz || null,
+        adresse_ort: agProfile?.adresse_ort || null,
+      },
+      job: { titel: job?.titel || null },
       positionen,
       anzahlPersonen: (items || []).length,
       einsatzdatum: (() => {
