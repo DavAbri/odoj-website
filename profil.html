@@ -753,7 +753,7 @@ async function loadRechnungen(agId) {
   const bodyEl = document.getElementById('rechnungen-body');
   const { data: rechnungen, error } = await odojSb
     .from('invoices')
-    .select('id, invoice_number, job_id, einsatzdatum, amount, issued_at, due_at, payment_status')
+    .select('id, invoice_number, job_id, titel, einsatzdatum, amount, issued_at, due_at, payment_status')
     .eq('arbeitgeber_id', agId)
     .order('issued_at', { ascending: false });
 
@@ -821,7 +821,7 @@ async function loadRechnungen(agId) {
               <td style="font-size:12px;color:var(--text-lt);font-weight:600;">${escH(r.invoice_number)}</td>
               <td>${dat}</td>
               <td>${faellig}</td>
-              <td>${escH(jobTitelMap[r.job_id] || '–')}${r.einsatzdatum ? `<div style="font-size:12px;color:var(--text-lt)">Einsatz am ${new Date(r.einsatzdatum + 'T00:00:00').toLocaleDateString('de-AT', { day:'2-digit', month:'2-digit', year:'numeric' })}</div>` : ''}</td>
+              <td>${escH(r.titel || jobTitelMap[r.job_id] || '–')}${r.einsatzdatum ? `<div style="font-size:12px;color:var(--text-lt)">Einsatz am ${new Date(r.einsatzdatum + 'T00:00:00').toLocaleDateString('de-AT', { day:'2-digit', month:'2-digit', year:'numeric' })}</div>` : ''}</td>
               <td class="rechnung-betrag">€ ${betrag}</td>
               <td><span class="rechnung-status" style="${STATUS_STYLE[r.payment_status] || ''}">${STATUS_LABEL[r.payment_status] || r.payment_status}</span></td>
               <td><button class="btn-download" onclick='printRechnung(${JSON.stringify({ id: r.id })})'>⬇ PDF</button></td>
