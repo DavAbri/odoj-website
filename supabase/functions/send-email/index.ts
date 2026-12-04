@@ -459,7 +459,7 @@ function esc(s: string): string {
   return (s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
 
-const BRANCHEN_LABEL: Record<string, string> = { gastro: "Gastronomie", events: "Veranstaltungen & Events", hotel: "Hotellerie", einzelhandel: "Einzelhandel", sonstige: "Sonstige" };
+const BRANCHEN_LABEL: Record<string, string> = { gastro: "Gastronomie", events: "Veranstaltungen & Events", hotel: "Hotellerie", einzelhandel: "Einzelhandel", handwerk: "Handwerk", sonstige: "Sonstige" };
 
 function berechneAlter(geburtsdatum: string): number | null {
   if (!geburtsdatum) return null;

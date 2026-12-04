@@ -519,6 +519,7 @@ function renderArbeitgeber(session, profile) {
     events:       'Veranstaltungen & Events',
     hotel:        'Hotellerie',
     einzelhandel: 'Einzelhandel',
+    handwerk:     'Handwerk',
     sonstige:     'Sonstige',
   };
 
@@ -616,6 +617,7 @@ function renderArbeitgeber(session, profile) {
               <option value="events"       ${profile?.branche === 'events'       ? 'selected' : ''}>Veranstaltungen &amp; Events</option>
               <option value="hotel"        ${profile?.branche === 'hotel'        ? 'selected' : ''}>Hotellerie</option>
               <option value="einzelhandel" ${profile?.branche === 'einzelhandel' ? 'selected' : ''}>Einzelhandel</option>
+              <option value="handwerk"     ${profile?.branche === 'handwerk'     ? 'selected' : ''}>Handwerk</option>
               <option value="sonstige"     ${profile?.branche === 'sonstige'     ? 'selected' : ''}>Sonstige</option>
             </select>
           </div>
@@ -735,7 +737,7 @@ async function saveAgProfil(userId) {
   }
 
   // View aktualisieren
-  const BRANCHEN_LABEL = { gastro:'Gastronomie', events:'Veranstaltungen & Events', hotel:'Hotellerie', einzelhandel:'Einzelhandel', sonstige:'Sonstige' };
+  const BRANCHEN_LABEL = { gastro:'Gastronomie', events:'Veranstaltungen & Events', hotel:'Hotellerie', einzelhandel:'Einzelhandel', handwerk:'Handwerk', sonstige:'Sonstige' };
   const adresseFull = [adresse, plz, ort].filter(Boolean).join(', ') || '–';
   document.getElementById('ag-info-firma').textContent    = firma || '–';
   document.getElementById('ag-info-person').textContent   = [vorname, nachname].filter(Boolean).join(' ') || '–';
@@ -1874,7 +1876,7 @@ async function loadJobberBewertungen(userId) {
   const el = document.getElementById('jb-bew-body');
   if (!el) return;
   const fmtAvg = n => n.toLocaleString('de-AT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const BRANCHEN_LABEL = { gastro:'Gastronomie', events:'Veranstaltungen & Events', hotel:'Hotellerie', einzelhandel:'Einzelhandel', sonstige:'Sonstige' };
+  const BRANCHEN_LABEL = { gastro:'Gastronomie', events:'Veranstaltungen & Events', hotel:'Hotellerie', einzelhandel:'Einzelhandel', handwerk:'Handwerk', sonstige:'Sonstige' };
 
   // ALLE Bewertungen von Arbeitgebern (mit Job: Titel, Branche, Datum)
   const [{ data: bews }, { data: einsaetze }] = await Promise.all([

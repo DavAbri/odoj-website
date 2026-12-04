@@ -845,6 +845,7 @@
                 <option value="events">Veranstaltungen &amp; Events</option>
                 <option value="hotel">Hotellerie</option>
                 <option value="einzelhandel">Einzelhandel</option>
+                <option value="handwerk">Handwerk</option>
                 <option value="sonstige">Sonstige</option>
               </select>
             </div>
@@ -1277,6 +1278,7 @@ const BRANCHEN = {
   events:       { label: 'Veranstaltungen & Events', cls: 'tag-events' },
   hotel:        { label: 'Hotellerie',               cls: 'tag-hotel' },
   einzelhandel: { label: 'Einzelhandel',             cls: 'tag-einzelhandel' },
+  handwerk:     { label: 'Handwerk',                 cls: 'tag-handwerk' },
   sonstige:     { label: 'Sonstige',                 cls: 'tag-sonstige' },
 };
 
@@ -3170,7 +3172,7 @@ async function showJobberProfile(jobberId, jobberName) {
     .eq('jobber_id', jobberId)
     .eq('anwesenheit_bestaetigt', true);
 
-  const BRANCHEN_LABEL_JP = { gastro: 'Gastronomie', events: 'Veranstaltungen & Events', hotel: 'Hotellerie', einzelhandel: 'Einzelhandel', sonstige: 'Sonstige' };
+  const BRANCHEN_LABEL_JP = { gastro: 'Gastronomie', events: 'Veranstaltungen & Events', hotel: 'Hotellerie', einzelhandel: 'Einzelhandel', handwerk: 'Handwerk', sonstige: 'Sonstige' };
   let branchenMapJp = {};
   const jobIdsJp = [...new Set((erledigt || []).map(b => b.job_id).filter(Boolean))];
   if (jobIdsJp.length) {

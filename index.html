@@ -262,6 +262,7 @@
 .hv-tag-events       { background: #F3EDFD; color: #5B2D9E; }
 .hv-tag-hotel        { background: #E3F6F5; color: #0F7173; }
 .hv-tag-einzelhandel { background: #E8F5E9; color: #2E7D32; }
+.hv-tag-handwerk     { background: #FBEFE6; color: #8A4B1C; }
 .hv-tag-sonstige     { background: #F1F5F9; color: #475569; }
 .hv-card-row {
   display: flex; justify-content: space-between;
@@ -951,6 +952,7 @@ document.querySelectorAll('.fade-in').forEach(el => obs.observe(el));
 const NJ_BRANCHEN = {
   gastro: { label: 'Gastronomie', cls: 'tag-gastro' }, events: { label: 'Veranstaltungen & Events', cls: 'tag-events' },
   hotel: { label: 'Hotellerie', cls: 'tag-hotel' }, einzelhandel: { label: 'Einzelhandel', cls: 'tag-einzelhandel' },
+  handwerk: { label: 'Handwerk', cls: 'tag-handwerk' },
   sonstige: { label: 'Sonstige', cls: 'tag-sonstige' },
 };
 function njEsc(t) { return String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
