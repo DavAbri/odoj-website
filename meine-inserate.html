@@ -1578,9 +1578,11 @@ function renderInseratCard(j, bewCount, acceptedCount, ausstehendCount, termine,
             : `<div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
             <div style="display:flex;gap:6px">
               <button class="btn-edit" onclick="event.stopPropagation();editInserat('${j.id}')">Bearbeiten ✏️</button>
-              <button class="btn-del" onclick="event.stopPropagation();deleteInserat('${j.id}', '${titelEsc}')">Löschen</button>
+              ${j._terminId
+                ? `<button class="btn-del" onclick="event.stopPropagation();deleteTermin('${j.id}', '${j._terminId}', '${titelEsc}', '${j.datum || ''}')">Termin löschen</button>`
+                : `<button class="btn-del" onclick="event.stopPropagation();deleteInserat('${j.id}', '${titelEsc}')">Löschen</button>`}
             </div>
-            ${j._terminId ? `<div style="font-size:11px;color:var(--text-lt);margin-top:1px">Bearbeiten/Löschen gilt für alle ${j._terminAnzahl} Termine</div>` : ''}
+            ${j._terminId ? `<div style="font-size:11px;color:var(--text-lt);margin-top:1px">Bearbeiten gilt für alle ${j._terminAnzahl} Termine, Löschen nur für diesen</div>` : ''}
             ${bewCount > 0 ? `<div style="font-size:11px;color:#b07000;margin-top:1px">⚠️ Bewerber werden bei Änderungen benachrichtigt</div>` : ''}
           </div>`}
         </div>
@@ -2311,11 +2313,16 @@ let _deleteInseratTitel = null;
 
 // Löschen nur ohne offene bzw. zugesagte Bewerbungen (gilt zusätzlich in der
 // Datenbank). Liefert null, wenn gelöscht werden darf, sonst die Meldung.
-async function _inseratLoeschSperre(jobId) {
-  const { data } = await odojSb.from('bewerbungen').select('status').eq('job_id', jobId);
+async function _inseratLoeschSperre(jobId, terminId) {
+  let q = odojSb.from('bewerbungen').select('status').eq('job_id', jobId);
+  if (terminId) q = q.eq('termin_id', terminId);
+  const { data } = await q;
   const st = (data || []).map(b => b.status);
-  if (st.includes('angenommen')) return { text: 'Es gibt bereits zugesagte Personen für dieses Inserat. Bitte melde dich bei Fragen bei uns.', button: false };
-  if (st.includes('ausstehend')) return { text: 'Dieses Inserat kann noch nicht gelöscht werden. Bitte lehne zuerst alle offenen Bewerbungen ab.', button: true };
+  const was = terminId ? 'diesen Termin' : 'dieses Inserat';
+  if (st.includes('angenommen')) return { text: `Es gibt bereits zugesagte Personen für ${was}. Bitte melde dich bei Fragen bei uns.`, button: false, termin: !!terminId };
+  if (st.includes('ausstehend')) return { text: terminId
+    ? 'Dieser Termin kann noch nicht gelöscht werden. Bitte lehne zuerst alle offenen Bewerbungen für diesen Termin ab.'
+    : 'Dieses Inserat kann noch nicht gelöscht werden. Bitte lehne zuerst alle offenen Bewerbungen ab.', button: true, termin: !!terminId };
   return null;
 }
 function _zeigeLoeschSperre(sperre, jobId, titel) {
@@ -2328,7 +2335,7 @@ function _zeigeLoeschSperre(sperre, jobId, titel) {
     document.body.appendChild(ov);
   }
   ov.innerHTML = `<div style="background:var(--white);border-radius:20px;max-width:400px;width:100%;padding:30px 26px;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.35)">
-      <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:18px;font-weight:800;color:var(--navy);margin:0 0 10px">Inserat kann nicht gelöscht werden</h3>
+      <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:18px;font-weight:800;color:var(--navy);margin:0 0 10px">${sperre.termin ? 'Termin' : 'Inserat'} kann nicht gelöscht werden</h3>
       <p style="font-size:14px;color:var(--text-mid);line-height:1.6;margin:0 0 22px">${escJ(sperre.text)}</p>
       <div style="display:flex;flex-direction:column;gap:10px">
         ${sperre.button ? `<button type="button" id="loesch-sperre-zu-bew" style="background:var(--accent);color:var(--navy);border:none;border-radius:var(--r-sm);padding:12px;font-weight:700;font-size:14px;cursor:pointer">Zu den Bewerbungen</button>` : ''}
@@ -2339,12 +2346,37 @@ function _zeigeLoeschSperre(sperre, jobId, titel) {
   if (zuBew) zuBew.onclick = () => { ov.remove(); openBewerbungen(jobId, titel || '', '', ''); };
 }
 
+let _deleteTerminId = null;
+
+function _deleteModalTexte(termin, datum) {
+  const tag = datum ? new Date(datum + 'T00:00:00').toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+  document.getElementById('delete-titel').textContent = termin ? `Termin am ${tag} löschen?` : 'Inserat löschen?';
+  document.getElementById('delete-text').textContent = termin
+    ? 'Nur dieser Termin wird unwiderruflich gelöscht. Die anderen Termine des Inserats bleiben bestehen.'
+    : 'Das Inserat und alle zugehörigen Bewerbungen werden unwiderruflich gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.';
+}
+
 async function deleteInserat(id, titel) {
   if (_vergangeneJobIds.has(id)) { alert(ODOJ_ABGESCHLOSSEN_TEXT); return; }
   const sperre = await _inseratLoeschSperre(id);
   if (sperre) { _zeigeLoeschSperre(sperre, id, titel); return; }
   _deleteInseratId = id;
   _deleteInseratTitel = titel || 'dieses Inserat';
+  _deleteTerminId = null;
+  _deleteModalTexte(false);
+  document.getElementById('delete-overlay').style.display = 'flex';
+}
+
+// Einzelnen Termin eines Inserats mit mehreren Terminen löschen. Das ganze
+// Inserat wird gelöscht, indem man alle Termine einzeln löscht - der letzte
+// verbliebene Termin erscheint als normale Karte und löscht das Inserat.
+async function deleteTermin(jobId, terminId, titel, datum) {
+  const sperre = await _inseratLoeschSperre(jobId, terminId);
+  if (sperre) { _zeigeLoeschSperre(sperre, jobId, titel); return; }
+  _deleteInseratId = jobId;
+  _deleteInseratTitel = titel || 'dieses Inserat';
+  _deleteTerminId = terminId;
+  _deleteModalTexte(true, datum);
   document.getElementById('delete-overlay').style.display = 'flex';
 }
 
@@ -2354,6 +2386,7 @@ function closeDeleteModal() {
   document.getElementById('delete-grund-error').style.display = 'none';
   _deleteInseratId = null;
   _deleteInseratTitel = null;
+  _deleteTerminId = null;
 }
 
 async function confirmDeleteInserat() {
@@ -2368,6 +2401,21 @@ async function confirmDeleteInserat() {
 
   const btn = document.getElementById('delete-confirm-btn');
   btn.disabled = true; btn.textContent = 'Wird gelöscht…';
+
+  // Nur einen Termin löschen (alles in einer Server-Funktion, die die
+  // Regeln selbst noch einmal prüft)
+  if (_deleteTerminId) {
+    const jobId = _deleteInseratId, jobTitel = _deleteInseratTitel;
+    const { error } = await odojSb.rpc('termin_loeschen', { p_termin_id: _deleteTerminId, p_grund: grund });
+    btn.disabled = false; btn.textContent = 'Löschen';
+    closeDeleteModal();
+    if (error) {
+      _zeigeLoeschSperre({ text: error.message, button: /offenen Bewerbungen/.test(error.message), termin: true }, jobId, jobTitel);
+      return;
+    }
+    loadInserate();
+    return;
+  }
 
   try {
     const jobId = _deleteInseratId;
@@ -3700,8 +3748,8 @@ async function _executeJobUpdate(formData, bewerber, btn, errEl, successEl) {
     <div style="width:56px;height:56px;background:#fff0f0;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 20px">
       <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
     </div>
-    <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:800;color:var(--navy);margin-bottom:10px">Inserat löschen?</h3>
-    <p style="font-size:14px;color:var(--text-lt);line-height:1.6;margin-bottom:16px">Das Inserat und alle zugehörigen Bewerbungen werden unwiderruflich gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.</p>
+    <h3 id="delete-titel" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;font-weight:800;color:var(--navy);margin-bottom:10px">Inserat löschen?</h3>
+    <p id="delete-text" style="font-size:14px;color:var(--text-lt);line-height:1.6;margin-bottom:16px">Das Inserat und alle zugehörigen Bewerbungen werden unwiderruflich gelöscht. Diese Aktion kann nicht rückgängig gemacht werden.</p>
     <div style="text-align:left;margin-bottom:20px">
       <label style="display:block;font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--text-lt);margin-bottom:6px">Grund für das Löschen *</label>
       <textarea id="delete-grund-input" placeholder="z.B. Stelle wurde anderweitig besetzt…" style="width:100%;min-height:70px;background:var(--off);border:1.5px solid var(--gray-lt);border-radius:var(--r-sm);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;padding:10px 12px;outline:none;box-sizing:border-box;resize:vertical"></textarea>
