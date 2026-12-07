@@ -384,6 +384,9 @@ begin
 
         if v_n_neu <> v_n_alt then
           update public.invoices set payment_status = 'storniert', payment_received_at = null where id = v_inv.id;
+          -- jede Bewerbung darf nur in EINER Rechnungsposition stehen: die Verknüpfung der
+          -- stornierten Rechnung lösen (die Positionen selbst bleiben unverändert sichtbar)
+          update public.invoice_items set bewerbung_id = null where invoice_id = v_inv.id;
           if v_n_neu = 0 then
             v_rechnung := jsonb_build_object('art', 'storno', 'alt_id', v_inv.id, 'alt_nummer', v_inv.invoice_number);
           else
