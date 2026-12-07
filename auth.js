@@ -74,6 +74,8 @@ const ODOJ_BEWERBUNG_STATUS_LABEL = {
 function odojStatusLabel(bew) {
   if (bew && typeof bew === 'object') {
     if (bew.status === 'abgelehnt' && bew.storniert_am) return 'Storniert';
+    if (bew.status === 'abgelehnt' && bew.einsatz_status === 'abgesagt') return 'Als abgesagt eingetragen';
+    if (bew.status === 'abgelehnt' && bew.einsatz_status === 'nicht_erschienen') return 'Als nicht erschienen eingetragen';
     if (bew.status === 'abgelehnt' && bew.zurueckgezogen) return 'Zurückgezogen';
     return ODOJ_BEWERBUNG_STATUS_LABEL[bew.status] || bew.status || '';
   }

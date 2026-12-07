@@ -45,6 +45,8 @@ export interface RechnungData {
   // Positionen am selben Tag sind (Rechnung pro Einsatztag) - dieser Tag.
   anzahlPersonen: number;
   einsatzdatum: string | null;
+  // Korrigierte Rechnung: Nummer der stornierten Rechnung, die sie ersetzt
+  ersetztNummer: string | null;
   odojUidNummer: string | null;
   odojIban: string | null;
   odojKontoinhaber: string | null;
@@ -53,10 +55,10 @@ export interface RechnungData {
   odojUstHinweis: string | null;
 }
 
-export async function fetchRechnungData(admin: any, invoiceId: string): Promise<{ data: RechnungData; arbeitgeberId: string; pdfPfad: string | null } | null> {
+export async function fetchRechnungData(admin: any, invoiceId: string): Promise<{ data: RechnungData; arbeitgeberId: string; pdfPfad: string | null; jobId: string | null; terminId: string | null } | null> {
   const { data: invoice } = await admin
     .from("invoices")
-    .select("id, invoice_number, job_id, arbeitgeber_id, amount, issued_at, due_at, pdf_pfad, titel")
+    .select("id, invoice_number, job_id, termin_id, ersetzt_invoice_id, arbeitgeber_id, amount, issued_at, due_at, pdf_pfad, titel")
     .eq("id", invoiceId)
     .single();
   if (!invoice) return null;
@@ -98,6 +100,12 @@ export async function fetchRechnungData(admin: any, invoiceId: string): Promise<
     betrag: g.summe,
   }));
 
+  let ersetztNummer: string | null = null;
+  if (invoice.ersetzt_invoice_id) {
+    const { data: alt } = await admin.from("invoices").select("invoice_number").eq("id", invoice.ersetzt_invoice_id).maybeSingle();
+    ersetztNummer = alt?.invoice_number || null;
+  }
+
   const { data: agProfile } = await admin
     .from("Profile")
     .select("firmenname, adresse, adresse_plz, adresse_ort")
@@ -114,6 +122,8 @@ export async function fetchRechnungData(admin: any, invoiceId: string): Promise<
   return {
     arbeitgeberId: invoice.arbeitgeber_id,
     pdfPfad: invoice.pdf_pfad || null,
+    jobId: invoice.job_id || null,
+    terminId: invoice.termin_id || null,
     data: {
       invoiceNumber: invoice.invoice_number,
       issuedAt: invoice.issued_at,
@@ -132,6 +142,7 @@ export async function fetchRechnungData(admin: any, invoiceId: string): Promise<
         const tage = [...new Set(((items || []) as any[]).map((it) => it.einsatzdatum).filter(Boolean))];
         return tage.length === 1 ? String(tage[0]) : null;
       })(),
+      ersetztNummer,
       odojUidNummer: settingsMap["odoj_uid_nummer"] || null,
       odojIban: settingsMap["odoj_iban"] || null,
       odojKontoinhaber: settingsMap["odoj_kontoinhaber"] || null,
@@ -241,6 +252,7 @@ export async function buildRechnungPdf(d: RechnungData): Promise<{ bytes: Uint8A
   row("Rechnungsnummer:", d.invoiceNumber);
   row("Rechnungsdatum:", fmtDatum(d.issuedAt));
   row("Fälligkeitsdatum:", fmtDatum(d.dueAt));
+  if (d.ersetztNummer) row("Ersetzt Rechnung:", `${d.ersetztNummer} (storniert)`);
 
   y -= 10;
   sectionTitle("Leistungspositionen");

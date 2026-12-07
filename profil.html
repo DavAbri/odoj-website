@@ -837,6 +837,25 @@ async function loadRechnungen(agId) {
 // ─────────────────────────────────────────
 // AUSZAHLUNGEN (JOBBER)
 // ─────────────────────────────────────────
+// Dezenter Hinweis "1 Verwarnung" - nur der Jobber selbst sieht ihn (RLS)
+async function loadVerwarnungHinweis(jobberId) {
+  try {
+    const [{ data: liste }, { data: monate }] = await Promise.all([
+      odojSb.from('verwarnungen').select('erstellt_am').eq('jobber_id', jobberId).eq('status', 'aktiv'),
+      odojSb.rpc('einstellung_zahl', { p_schluessel: 'verwarnung_gueltig_monate', p_standard: 12 }),
+    ]);
+    const grenze = new Date(); grenze.setMonth(grenze.getMonth() - (Number(monate) || 12));
+    const n = (liste || []).filter(v => new Date(v.erstellt_am) > grenze).length;
+    const el = document.getElementById('jb-name')?.parentElement;
+    if (!n || !el || document.getElementById('jb-verwarnung')) return;
+    const d = document.createElement('div');
+    d.id = 'jb-verwarnung';
+    d.style.cssText = 'margin-top:6px;font-size:12px;color:#a05000;font-weight:600';
+    d.textContent = n + (n === 1 ? ' Verwarnung' : ' Verwarnungen') + ' (wegen Nichterscheinen) – bei Fragen: info@odoj.at';
+    el.appendChild(d);
+  } catch (_) {}
+}
+
 async function loadAuszahlungen(jobberId) {
   const bodyEl = document.getElementById('auszahlungen-body');
   if (!bodyEl) return;
@@ -1407,6 +1426,7 @@ function renderJobber(session, profile) {
 
   loadJobberBewertungen(session.user.id);
   loadAuszahlungen(session.user.id);
+  loadVerwarnungHinweis(session.user.id);
   loadEinkommensuebersicht(session.user.id);
   loadQualifikationen(session.user.id);
   _odojLebenslaufSprung(!!lebenslaufPfad);

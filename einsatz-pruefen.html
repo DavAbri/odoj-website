@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- Google tag (gtag.js) -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', { 'analytics_storage': 'denied' });
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9QVCL1B7T0"></script>
+<script>
+  gtag('js', new Date());
+  gtag('config', 'G-9QVCL1B7T0', { page_location: location.origin + location.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '') + location.search });
+</script>
+
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<script src="auth-check.js"></script>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Einsatz prüfen | ODOJ</title>
+<meta name="robots" content="index, follow">
+<meta name="author" content="ODOJ – One Day One Job">
+<meta name="geo.region" content="AT-8">
+<meta name="geo.placename" content="Vorarlberg, Österreich">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1b3e">
+<link rel="stylesheet" href="shared.css">
+<style>
+
+.ne-hero {
+  background: var(--navy);
+  padding: calc(var(--nav-h) + 60px) 60px 72px;
+  text-align: center;
+}
+.ne-hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(239,68,68,.15); border: 1px solid rgba(239,68,68,.28);
+  color: #f87171; font-size: 13px; font-weight: 500;
+  padding: 6px 16px; border-radius: 100px; margin-bottom: 24px;
+}
+.ne-hero h1 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(28px, 4vw, 48px); font-weight: 800;
+  color: var(--white); line-height: 1.1; letter-spacing: -1.5px; margin-bottom: 16px;
+}
+.ne-hero p {
+  font-size: 16px; color: rgba(255,255,255,.55); max-width: 520px;
+  margin: 0 auto; line-height: 1.65; font-weight: 300;
+}
+
+.ne-main {
+  background: var(--off); padding: 72px 24px;
+  min-height: 60vh;
+}
+.ne-form-wrap {
+  max-width: 700px; margin: 0 auto;
+  background: var(--white); border-radius: 20px;
+  padding: 48px; box-shadow: 0 8px 40px rgba(11,31,58,.08);
+}
+.ne-form-wrap h2 {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 22px; font-weight: 800; color: var(--navy); margin-bottom: 6px;
+}
+.ne-form-wrap > p { font-size: 14px; color: var(--text-lt); margin-bottom: 32px; }
+
+.ne-field { margin-bottom: 18px; }
+.ne-field label {
+  display: block; font-size: 11px; font-weight: 700;
+  letter-spacing: .5px; text-transform: uppercase;
+  color: var(--text-lt); margin-bottom: 6px;
+}
+.ne-field input, .ne-field select, .ne-field textarea {
+  width: 100%; padding: 12px 14px;
+  border: 1.5px solid var(--gray-lt); border-radius: 10px;
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 14px;
+  color: var(--text); background: var(--white); outline: none;
+  transition: border-color .2s; box-sizing: border-box;
+}
+.ne-field input:focus, .ne-field select:focus, .ne-field textarea:focus { border-color: var(--accent); }
+.ne-field input[readonly], .ne-field input[disabled] { background: var(--off); color: var(--text-lt); cursor: not-allowed; }
+.ne-field textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
+.ne-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+.ne-radio-group { display: flex; gap: 14px; margin-top: 4px; }
+.ne-radio-label {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 16px; border: 1.5px solid var(--gray-lt); border-radius: 10px;
+  cursor: pointer; font-size: 14px; font-weight: 500; color: var(--text);
+  transition: border-color .2s, background .2s; user-select: none;
+}
+.ne-radio-label:hover { border-color: var(--accent); }
+.ne-radio-label input[type=radio] { accent-color: var(--accent); width: 16px; height: 16px; }
+.ne-radio-label.checked { border-color: var(--accent); background: var(--accent-pale); }
+
+.ne-btn-submit {
+  width: 100%; background: var(--accent); color: var(--navy);
+  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 15px; font-weight: 700;
+  padding: 16px; border-radius: 10px; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background .2s, transform .15s; margin-top: 8px;
+}
+.ne-btn-submit:hover { background: var(--accent-lt); transform: translateY(-1px); }
+.ne-btn-submit:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+.ne-success {
+  display: none; background: #d1fae5; border: 1px solid #a7f3d0;
+  border-radius: 12px; padding: 20px 24px; margin-top: 20px;
+  text-align: center;
+}
+.ne-success-title { font-weight: 800; color: #065f46; font-size: 16px; margin-bottom: 4px; }
+.ne-success-text  { font-size: 14px; color: #065f46; line-height: 1.6; }
+
+.ne-note {
+  background: #FFF8E8; border: 1px solid rgba(232,160,32,.3);
+  border-radius: 10px; padding: 14px 16px;
+  font-size: 13px; color: #7A4A00; line-height: 1.6;
+  margin-bottom: 28px; display: flex; gap: 10px; align-items: flex-start;
+}
+
+@media (max-width: 640px) {
+  .ne-hero { padding: calc(var(--nav-h) + 32px) 20px 48px; }
+  .ne-form-wrap { padding: 28px 20px; }
+  .ne-field-row { grid-template-columns: 1fr; }
+  .ne-radio-group { flex-direction: column; }
+}
+
+.ep-person { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:16px 0; border-bottom:1px solid var(--gray-lt); }
+.ep-person:last-of-type { border-bottom:none; }
+.ep-name { font-weight:700; color:var(--navy); font-size:15px; min-width:140px; }
+.ep-opts { display:flex; gap:8px; flex-wrap:wrap; }
+.ep-opt { display:flex; align-items:center; gap:7px; padding:9px 14px; border:1.5px solid var(--gray-lt); border-radius:10px; cursor:pointer; font-size:14px; font-weight:500; color:var(--text); user-select:none; }
+.ep-opt input { accent-color: var(--accent); width:16px; height:16px; }
+.ep-opt.on-absolviert { border-color:#1A7A50; background:#E6F5EE; }
+.ep-opt.on-abgesagt { border-color:#A05000; background:#FFF4E0; }
+.ep-opt.on-nicht_erschienen { border-color:#C0392B; background:#FFF0F0; }
+.ep-hilfe { font-size:13px; color:var(--text-lt); line-height:1.6; margin:0 0 20px; }
+.ep-hilfe b { color:var(--navy); }
+@media (max-width:640px) { .ep-opts { width:100%; } .ep-opt { flex:1 1 auto; } }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="nav-logo">O<span>D</span>O<span>J</span><em>One Day One Job</em></a>
+  <ul class="nav-links">
+    <li><a href="jobs.html">Jobbörse</a></li>
+    <li><a href="arbeitnehmer.html">Für Arbeitnehmer</a></li>
+    <li><a href="arbeitgeber.html">Für Arbeitgeber</a></li>
+    <li><a href="ueber-uns.html">Über uns</a></li>
+    <li id="nav-auth"><a href="login.html" class="nav-cta">Anmelden</a></li>
+  </ul>
+  <button class="nav-burger" aria-label="Menü öffnen" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="nav-mobile" id="navMobile">
+  <a href="jobs.html">Jobbörse</a>
+  <a href="arbeitnehmer.html">Für Arbeitnehmer</a>
+  <a href="arbeitgeber.html">Für Arbeitgeber</a>
+  <a href="ueber-uns.html">Über uns</a>
+  <div id="nav-mobile-auth"><a href="login.html" style="color:var(--accent);font-weight:600">Anmelden →</a></div>
+</div>
+
+<!-- HERO -->
+<div class="ne-hero">
+  <div class="ne-hero-badge">Für Arbeitgeber</div>
+  <h1>Einsatz prüfen</h1>
+  <p>Hat alles geklappt? Falls jemand nicht gekommen ist, kannst du das hier eintragen. Die Rechnung wird dann automatisch angepasst.</p>
+</div>
+
+<div class="ne-main">
+  <div class="ne-form-wrap">
+    <div id="ep-meldung" style="display:none;text-align:center;padding:24px;color:var(--text-lt);line-height:1.7"></div>
+    <div id="ep-inhalt" style="display:none">
+      <h2 id="ep-titel">Einsatz</h2>
+      <p id="ep-untertitel" style="font-size:14px;color:var(--text-lt);margin:0 0 14px"></p>
+      <div class="ep-hilfe" id="ep-hilfe"></div>
+      <div id="ep-liste"></div>
+      <div class="ne-error" id="ep-fehler" style="display:none;color:#c0392b;font-size:13px;margin:14px 0"></div>
+      <button type="button" class="ne-btn-submit" id="ep-speichern" onclick="epSpeichern()">Speichern</button>
+      <div class="ne-success" id="ep-erfolg"><div class="ne-success-title">Gespeichert</div><div class="ne-success-text" id="ep-erfolg-text"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <a href="index.html" class="footer-logo">O<span>D</span>O<span>J</span></a>
+      <p class="footer-tagline">One Day One Job – flexible Tagesjobvermittlung in Vorarlberg.</p>
+    </div>
+    <div class="footer-col"><h4>Für Jobsuchende</h4><ul><li><a href="jobs.html">Jobs ansehen</a></li></ul></div>
+    <div class="footer-col"><h4>Für Unternehmen</h4><ul><li><a href="meine-inserate.html">Meine Inserate</a></li></ul></div>
+    <div class="footer-col"><h4>Rechtliches</h4><ul><li><a href="impressum.html">Impressum</a></li><li><a href="datenschutz.html">Datenschutz</a></li><li><a href="agb.html">AGB</a></li></ul></div>
+  </div>
+  <div class="footer-bottom">
+    <span class="footer-copy">© 2026 ODOJ – One Day One Job.</span>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script src="support-mode.js"></script>
+<script>
+function toggleMenu() { document.getElementById('navMobile').classList.toggle('open'); }
+
+function onKontaktChange(val) {
+  document.getElementById('ne-wie-feld').style.display = val === 'ja' ? 'block' : 'none';
+  document.getElementById('ne-label-ja').classList.toggle('checked', val === 'ja');
+  document.getElementById('ne-label-nein').classList.toggle('checked', val === 'nein');
+}
+
+// ── ZENTRALE TEXTE (hier ändern) ──────────────────────────
+const EINSATZ_STATUS = {
+  absolviert:       { label: 'Absolviert',       hilfe: 'Die Person war da und hat gearbeitet.' },
+  abgesagt:         { label: 'Abgesagt',         hilfe: 'Die Person hat vorher Bescheid gegeben.' },
+  nicht_erschienen: { label: 'Nicht erschienen', hilfe: 'Die Person ist ohne Abmeldung einfach nicht gekommen.' },
+};
+const EP_BESTAETIGUNG = 'Bist du sicher? Die Rechnung wird neu berechnet und betroffene Personen werden informiert.';
+const EP_FRIST_TEXT = 'Bitte melde dich bei uns: info@odoj.at';
+
+function toggleMenu() { document.getElementById('navMobile').classList.toggle('open'); }
+function epEsc(t) { return String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function epMeldung(html) {
+  document.getElementById('ep-inhalt').style.display = 'none';
+  const m = document.getElementById('ep-meldung');
+  m.innerHTML = html; m.style.display = 'block';
+}
+
+let _epJob = null, _epTermin = null, _epPersonen = [];
+
+function epMarkieren(bewId) {
+  const wahl = document.querySelector('input[name="ep-' + bewId + '"]:checked')?.value;
+  document.querySelectorAll('[data-ep="' + bewId + '"]').forEach(l => {
+    l.className = 'ep-opt' + (l.dataset.wert === wahl ? ' on-' + wahl : '');
+  });
+}
+
+(async () => {
+  const q = new URLSearchParams(location.search);
+  _epJob = q.get('job'); _epTermin = q.get('termin') || null;
+  // Aufruf über eine einzelne Bewerbung (Link aus der Zahlungshinweis-Mail / Meine Inserate)
+  if (!_epJob && q.get('bew')) {
+    const { data: bw } = await odojSb.from('bewerbungen').select('job_id, termin_id').eq('id', q.get('bew')).maybeSingle();
+    if (bw) { _epJob = bw.job_id; _epTermin = bw.termin_id || null; }
+  }
+  if (!_epJob) { epMeldung('Kein Einsatz ausgewählt. Bitte über „Einsatz prüfen“ in <a href="meine-inserate.html">Meine Inserate</a> öffnen.'); return; }
+
+  let meineId = null;
+  if (window.ODOJ_SUPPORT && window.ODOJ_SUPPORT.active) {
+    meineId = window.ODOJ_SUPPORT.targetUserId;
+  } else {
+    const session = await odojGetSession();
+    if (!session) { window.location.href = 'login.html?redirect=' + encodeURIComponent('einsatz-pruefen.html' + location.search); return; }
+    try {
+      const { data: profile } = await odojSb.from('Profile').select('rolle').eq('user_id', session.user.id).single();
+      if (profile?.rolle && profile.rolle !== 'arbeitgeber') { window.location.href = 'index.html'; return; }
+    } catch (_) {}
+    meineId = session.user.id;
+  }
+
+  const { data: job } = await odojSb.from('jobs').select('id, titel, datum, arbeitgeber_id').eq('id', _epJob).maybeSingle();
+  if (!job || job.arbeitgeber_id !== meineId) { epMeldung('Dieses Inserat wurde nicht gefunden oder gehört nicht zu deinem Konto.'); return; }
+  _epTermin = _epTermin && _epTermin !== 'null' ? _epTermin : null;
+  let datum = job.datum;
+  if (_epTermin) {
+    const { data: t } = await odojSb.from('job_termine').select('id, datum').eq('id', _epTermin).eq('job_id', _epJob).maybeSingle();
+    if (!t) { epMeldung('Dieser Termin wurde nicht gefunden.'); return; }
+    datum = t.datum;
+  }
+  const datumTxt = datum ? new Date(datum + 'T00:00:00').toLocaleDateString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+
+  // Zeitfenster: erst ab Beginn, bis X Tage nach dem Ende (Einstellung)
+  const [{ data: zeiten }, { data: tageWert }] = await Promise.all([
+    odojSb.rpc('einsatz_zeiten', { p_job_id: _epJob, p_termin_id: _epTermin }),
+    odojSb.rpc('einstellung_zahl', { p_schluessel: 'einsatz_korrektur_tage', p_standard: 14 }),
+  ]);
+  const z = Array.isArray(zeiten) ? zeiten[0] : zeiten;
+  const tage = Number(tageWert) || 14;
+  if (z?.beginn && new Date(z.beginn) > new Date()) {
+    epMeldung('Dieser Einsatz hat noch nicht begonnen. Du kannst ihn ab Beginn prüfen.'); return;
+  }
+  const frist = z?.ende ? new Date(new Date(z.ende).getTime() + tage * 86400000) : null;
+  const abgelaufen = frist && new Date() > frist && !(window.ODOJ_SUPPORT && window.ODOJ_SUPPORT.active);
+  if (abgelaufen) {
+    epMeldung('Die Frist zum Ändern (' + tage + ' Tage nach dem Einsatz) ist abgelaufen.<br>' + EP_FRIST_TEXT); return;
+  }
+
+  let qb = odojSb.from('bewerbungen').select('id, jobber_id, status, einsatz_status, nicht_gekommen').eq('job_id', _epJob);
+  qb = _epTermin ? qb.eq('termin_id', _epTermin) : qb.is('termin_id', null);
+  const { data: bews, error } = await qb;
+  if (error) { epMeldung('Fehler beim Laden: ' + epEsc(error.message)); return; }
+  _epPersonen = (bews || []).filter(b => b.status === 'angenommen' || b.status === 'abgeschlossen' || b.einsatz_status);
+  if (!_epPersonen.length) { epMeldung('Für diesen Einsatz gibt es keine zugesagten Personen.'); return; }
+
+  const namen = {};
+  (await odojKontaktNamen(_epPersonen.map(b => b.jobber_id))).data?.forEach(p => { namen[p.user_id] = [p.vorname, p.nachname].filter(Boolean).join(' ') || 'Jobber'; });
+
+  document.getElementById('ep-titel').textContent = job.titel || 'Einsatz';
+  document.getElementById('ep-untertitel').textContent = datumTxt + (frist ? ' · Änderungen sind bis ' + frist.toLocaleDateString('de-AT') + ' möglich' : '');
+  document.getElementById('ep-hilfe').innerHTML = Object.values(EINSATZ_STATUS).map(s => '<b>' + epEsc(s.label) + ':</b> ' + epEsc(s.hilfe)).join('<br>');
+  document.getElementById('ep-liste').innerHTML = _epPersonen.map(b => {
+    const alt = b.einsatz_status || (b.nicht_gekommen ? 'nicht_erschienen' : 'absolviert');
+    b._alt = alt;
+    return '<div class="ep-person"><div class="ep-name">' + epEsc(namen[b.jobber_id] || 'Jobber') + '</div><div class="ep-opts">'
+      + Object.entries(EINSATZ_STATUS).map(([k, s]) =>
+          '<label class="ep-opt' + (k === alt ? ' on-' + k : '') + '" data-ep="' + b.id + '" data-wert="' + k + '">'
+          + '<input type="radio" name="ep-' + b.id + '" value="' + k + '"' + (k === alt ? ' checked' : '') + ' onchange="epMarkieren(\'' + b.id + '\')"> ' + epEsc(s.label) + '</label>').join('')
+      + '</div></div>';
+  }).join('');
+  document.getElementById('ep-inhalt').style.display = 'block';
+})();
+
+async function epSpeichern() {
+  const fehler = document.getElementById('ep-fehler');
+  fehler.style.display = 'none';
+  const aenderungen = _epPersonen
+    .map(b => ({ bewerbungId: b.id, status: document.querySelector('input[name="ep-' + b.id + '"]:checked')?.value, alt: b._alt }))
+    .filter(x => x.status && x.status !== x.alt);
+  if (!aenderungen.length) { fehler.textContent = 'Es wurde nichts geändert.'; fehler.style.display = 'block'; return; }
+  if (!confirm(EP_BESTAETIGUNG)) return;
+
+  const btn = document.getElementById('ep-speichern');
+  btn.disabled = true; btn.textContent = 'Wird gespeichert…';
+  try {
+    const { data, error } = await odojSb.functions.invoke('einsatz-speichern', {
+      body: { jobId: _epJob, terminId: _epTermin, aenderungen: aenderungen.map(({ bewerbungId, status }) => ({ bewerbungId, status })) }
+    });
+    if (error || data?.error) {
+      let msg = data?.error;
+      if (!msg && error?.context?.json) { try { msg = (await error.context.json())?.error; } catch (_) {} }
+      throw new Error(msg || error?.message || 'Unbekannter Fehler');
+    }
+    const r = data.rechnung || {};
+    const rtxt = r.art === 'neu' ? 'Die Rechnung wurde angepasst. Die neue Rechnung ' + r.neu_nummer + ' haben wir dir per Mail geschickt.'
+      : r.art === 'storno' ? 'Die Rechnung ' + r.alt_nummer + ' wurde storniert. Es ist nichts zu bezahlen.'
+      : r.art === 'manuell_pruefen' ? 'Wir passen deine Rechnung ' + r.alt_nummer + ' von Hand an und melden uns.'
+      : 'Die Rechnung wird beim Einsatzende automatisch mit den richtigen Personen erstellt.';
+    document.getElementById('ep-erfolg-text').textContent = rtxt;
+    document.getElementById('ep-erfolg').style.display = 'block';
+    document.getElementById('ep-erfolg').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    _epPersonen.forEach(b => { b._alt = document.querySelector('input[name="ep-' + b.id + '"]:checked')?.value || b._alt; });
+  } catch (e) {
+    fehler.textContent = 'Nicht gespeichert: ' + (e?.message || e); fehler.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Speichern';
+  }
+}
+</script>
+<script src="cookies.js"></script>
+</body>
+</html>

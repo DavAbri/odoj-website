@@ -779,7 +779,7 @@ async function doLogin(e) {
   // Gesperrt-Prüfung
   if (profile?.gesperrt) {
     await odojSb.auth.signOut();
-    errEl.textContent = 'Dein Konto wurde gesperrt. Bitte kontaktiere den Support.';
+    errEl.textContent = 'Dein Konto ist gesperrt. Bei Fragen melde dich bei info@odoj.at.';
     errEl.style.display = 'block';
     btn.textContent = 'Anmelden';
     btn.disabled = false;
@@ -931,6 +931,15 @@ async function doRegister(e) {
   btn.textContent = 'Registrieren…';
   btn.disabled = true;
 
+  // 0. Sperrliste prüfen (SV-Nummer + E-Mail, serverseitig als Hash verglichen)
+  try {
+    const { data: gesperrt, error: sperrErr } = await odojSb.rpc('registrierung_gesperrt', { p_sv: profileData.svnummer || '', p_email: email });
+    if (!sperrErr && gesperrt === true) {
+      showRegError('Mit diesen Daten ist eine Registrierung bei ODOJ leider nicht möglich. Bei Fragen melde dich bitte unter info@odoj.at.');
+      return;
+    }
+  } catch (_) {}
+
   // 1. Supabase Auth signUp
   const { data, error } = await odojSb.auth.signUp({
     email,
@@ -1020,7 +1029,7 @@ async function doRegister(e) {
   const msg    = params.get('msg');
   const msgEl  = document.getElementById('login-msg');
   if (msg === 'gesperrt') {
-    msgEl.textContent   = 'Dein Konto wurde gesperrt. Bitte kontaktiere den Support.';
+    msgEl.textContent   = 'Dein Konto ist gesperrt. Bei Fragen melde dich bei info@odoj.at.';
     msgEl.className     = 'login-msg error';
     msgEl.style.display = 'block';
   }

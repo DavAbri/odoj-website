@@ -1882,14 +1882,13 @@ function renderBewActions(b, realName, vertragId, effDatum, nurLesen) {
   // Block "automatische Mails zu Arbeitsbeginn/-ende": Anwesenheit wird jetzt
   // automatisch beim Einsatzende bestätigt, kein manueller Klick mehr nötig.
   // Melden bleibt weiterhin manuell möglich (auch per Link in der Zahlungshinweis-Mail).
-  const presenceBtn = b.status === 'angenommen'
+  const einsatzPruefenLink = `<a class="bew-btn" style="background:#FFF0F0;color:#c0392b;border:1px solid #f3b8b8;text-decoration:none;display:inline-flex;align-items:center" href="einsatz-pruefen.html?bew=${b.id}">Einsatz prüfen</a>`;
+  const presenceBtn = (b.status === 'angenommen' || b.status === 'abgeschlossen')
     ? (b.anwesenheit_bestaetigt
-        ? `<button class="bew-btn bew-btn-presence-done" disabled><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Anwesenheit bestätigt</button>`
+        ? (b.status === 'angenommen' ? `<button class="bew-btn bew-btn-presence-done" disabled><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Anwesenheit bestätigt</button>` : '') + (jobDatumErreicht ? einsatzPruefenLink : '')
         : b.nicht_gekommen
           ? `<button class="bew-btn" style="background:#FDE8E8;color:#c0392b;border:1px solid #f3b8b8" disabled>Nicht gekommen gemeldet</button>`
-          : jobDatumErreicht
-            ? `<a class="bew-btn" style="background:#FFF0F0;color:#c0392b;border:1px solid #f3b8b8;text-decoration:none;display:inline-flex;align-items:center" href="nicht-erschienen.html?bew=${b.id}">Nicht gekommen</a>`
-            : '')
+          : (jobDatumErreicht ? einsatzPruefenLink : ''))
     : '';
 
   const datenblattBtn = b.status === 'angenommen'
@@ -2221,7 +2220,7 @@ async function _nachAnnahmeAktualisieren(bewId) {
         `<button class="bew-btn bew-btn-chat" onclick="startChat('${bewId}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> In Kontakt treten</button>` +
         `<button class="bew-btn" style="background:#EAF1FB;color:#1A5FA0;border:1px solid #C7DCF3" onclick="downloadDatenblatt('${bewId}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> Datenblatt herunterladen</button>` +
         (jobDatumErreicht
-          ? `<a class="bew-btn" style="background:#FFF0F0;color:#c0392b;border:1px solid #f3b8b8;text-decoration:none;display:inline-flex;align-items:center" href="nicht-erschienen.html?bew=${bewId}">Nicht gekommen</a>`
+          ? `<a class="bew-btn" style="background:#FFF0F0;color:#c0392b;border:1px solid #f3b8b8;text-decoration:none;display:inline-flex;align-items:center" href="einsatz-pruefen.html?bew=${bewId}">Einsatz prüfen</a>`
           : '');
     }
   }

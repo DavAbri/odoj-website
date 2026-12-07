@@ -310,7 +310,7 @@ function paymentRequestTemplate(
       <p style="margin:0 0 10px;font-size:14px;color:#444"><strong>Empfänger:</strong> ${esc(j.name)}</p>
       <p style="margin:0;font-size:12px;color:#C0392B;line-height:1.6">
         Falls diese Person nicht erschienen ist, ist dieser Lohn hinfällig.
-        <a href="${SITE_URL}/nicht-erschienen.html?bew=${j.bewId}" style="color:#C0392B;text-decoration:underline">Nichterscheinen melden</a>
+        <a href="${SITE_URL}/einsatz-pruefen.html?bew=${j.bewId}" style="color:#C0392B;text-decoration:underline">Einsatz prüfen</a>
       </p>
     </div>`).join("");
 
@@ -384,7 +384,7 @@ function einsatzErledigtArbeitgeberTemplate(
   </td></tr>`);
 }
 
-function rechnungErstelltTemplate(recipientName: string, invoiceNumber: string, jobTitel: string, amount: number, anzahl: number, einsatzdatum: string | null = null, korrektur = false): string {
+function rechnungErstelltTemplate(recipientName: string, invoiceNumber: string, jobTitel: string, amount: number, anzahl: number, einsatzdatum: string | null = null, korrektur = false, pruefLink: string | null = null): string {
   const greeting = recipientName ? `Hallo ${esc(recipientName)},` : "Hallo,";
   const fmt = (n: number) => n.toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const leistungText = anzahl > 1 ? `${anzahl} durchgeführte Vermittlungen` : "die Vermittlung des Einsatzes";
@@ -409,11 +409,97 @@ function rechnungErstelltTemplate(recipientName: string, invoiceNumber: string, 
         Rechnung ansehen &rarr;
       </a>
     </td></tr></table>
-    ${korrektur ? "" : `<p style="margin:24px 0 0;font-size:13px;color:#7a8fa8;line-height:1.6">
+    ${korrektur ? "" : pruefLink ? `<p style="margin:24px 0 0;font-size:13px;color:#7a8fa8;line-height:1.6">
+      War jemand nicht anwesend oder hat abgesagt? Dann kannst du den Einsatz hier pr&uuml;fen und korrigieren &ndash; die Rechnung wird automatisch angepasst.
+    </p>
+    <table cellpadding="0" cellspacing="0" style="margin-top:12px"><tr><td style="background:#E8A020;border-radius:8px">
+      <a href="${pruefLink}" style="display:inline-block;padding:12px 24px;color:#0f1f3d;font-size:14px;font-weight:700;text-decoration:none">
+        Ist jemand nicht erschienen? Hier Einsatz pr&uuml;fen und korrigieren &rarr;
+      </a>
+    </td></tr></table>` : `<p style="margin:24px 0 0;font-size:13px;color:#7a8fa8;line-height:1.6">
       War jemand nicht anwesend, obwohl er zugesagt hatte? Dann
-      <a href="mailto:info@odoj.at?subject=${encodeURIComponent("Rechnung " + invoiceNumber + " – Person nicht erschienen")}&body=${encodeURIComponent("Hallo ODOJ-Team,\n\nbei der Rechnung " + invoiceNumber + " (" + jobTitel + ") war folgende Person nicht anwesend:\n\nName: \n\nBitte die Rechnung anpassen.\n\nDanke!")}" style="color:#0f1f3d;font-weight:600">melde es uns kurz per Mail</a>
+      <a href="mailto:info@odoj.at?subject=${encodeURIComponent("Rechnung " + invoiceNumber + " – Person nicht erschienen")}" style="color:#0f1f3d;font-weight:600">melde es uns kurz per Mail</a>
       &ndash; wir passen die Rechnung an und senden dir die korrigierte Fassung.
     </p>`}
+  </td></tr>`);
+}
+
+// ── Einsatz prüfen / Verwarnung / Sperre (07.12.2026) ───────────────
+// Texte bewusst an EINER Stelle, damit sie leicht geändert werden können.
+function einsatzMeldungMail(art: string, name: string, d: Record<string, any>): { subject: string; html: string } {
+  const gruss = name ? `Hallo ${esc(name)},` : "Hallo,";
+  const fmt = (n: number) => Number(n).toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const job = `<strong style="color:#0f1f3d">${esc(d.jobTitel || "Tagesjob")}</strong>`;
+  const betrieb = `<strong style="color:#0f1f3d">${esc(d.betrieb || "dem Betrieb")}</strong>`;
+  const datum = d.datum ? ` am <strong style="color:#0f1f3d">${esc(d.datum)}</strong>` : "";
+  const p = (t: string) => `<p style="margin:0 0 18px;font-size:15px;color:#444;line-height:1.7">${t}</p>`;
+  const kopf = (label: string, ueber: string) => `
+  <tr><td style="padding:36px 32px 28px">
+    <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#E8A020;text-transform:uppercase;letter-spacing:.8px">${esc(label)}</p>
+    <h2 style="margin:0 0 20px;font-size:22px;font-weight:800;color:#0f1f3d;line-height:1.3">${ueber}</h2>`;
+  const fuss = `</td></tr>`;
+  const kontakt = `<a href="mailto:info@odoj.at" style="color:#0f1f3d;font-weight:600">info@odoj.at</a>`;
+
+  if (art === "abgesagt_jobber") {
+    return {
+      subject: "Dein Einsatz wurde als abgesagt eingetragen",
+      html: baseTemplate(kopf("Einsatz abgesagt", gruss)
+        + p(`${betrieb} hat deinen Einsatz als ${job}${datum} als <strong>abgesagt</strong> eingetragen (entschuldigt nicht erschienen). Dieser Einsatz zählt daher nicht zu deinen absolvierten Jobs und wird nicht ausbezahlt bzw. nicht als verdient angezeigt. Du bekommst dafür keine Verwarnung.`)
+        + p(`Falls das nicht stimmt, melde dich bitte bei uns unter ${kontakt}.`) + fuss),
+    };
+  }
+  if (art === "verwarnung_jobber") {
+    const nr = Number(d.nr || 1);
+    const zusatz = nr >= 2
+      ? `Das ist bereits deine <strong>${nr}. Verwarnung</strong>. Wir prüfen deshalb, ob wir dein Konto sperren müssen.`
+      : `Beim nächsten Mal müssen wir dein Konto leider sperren.`;
+    return {
+      subject: "Verwarnung: Du bist nicht zum Einsatz erschienen",
+      html: baseTemplate(kopf("Verwarnung", gruss)
+        + p(`Du warst für den Job ${job} bei ${betrieb}${datum} eingeteilt, bist aber ohne Abmeldung nicht erschienen. Das ist für den Betrieb sehr ärgerlich. Bitte melde dich in Zukunft rechtzeitig über ODOJ ab, wenn du nicht kommen kannst. ${zusatz}`)
+        + p(`Falls das nicht stimmt oder es einen wichtigen Grund gab, melde dich bitte bei uns unter ${kontakt}.`) + fuss),
+    };
+  }
+  if (art === "sperre_jobber") {
+    return {
+      subject: "Dein ODOJ-Konto wurde gesperrt",
+      html: baseTemplate(kopf("Konto gesperrt", gruss)
+        + p(`dein ODOJ-Konto wurde gesperrt. Du kannst dich nicht mehr bewerben. Offene und noch nicht begonnene Bewerbungen wurden zurückgezogen.`)
+        + p(`Bei Fragen melde dich bitte bei uns unter ${kontakt}.`) + fuss),
+    };
+  }
+  if (art === "bewerbung_zurueckgezogen_sperre") {
+    return {
+      subject: `Bewerbung zurückgezogen: ${d.jobTitel || "Tagesjob"}`,
+      html: baseTemplate(kopf("Bewerbung zurückgezogen", gruss)
+        + p(`ein Bewerber für ${job}${datum} steht leider nicht mehr zur Verfügung.${d.warAngenommen ? " Die Zusage ist damit hinfällig, bitte plane mit anderen Bewerbern." : ""}`)
+        + `<table cellpadding="0" cellspacing="0"><tr><td style="background:#0f1f3d;border-radius:8px"><a href="${SITE_URL}/meine-inserate.html" style="display:inline-block;padding:14px 28px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none">Meine Inserate &rarr;</a></td></tr></table>` + fuss),
+    };
+  }
+  if (art === "rechnung_angepasst") {
+    return {
+      subject: `Angepasste Rechnung ${d.neuNummer} von ODOJ`,
+      html: baseTemplate(kopf("Rechnung angepasst", gruss)
+        + p(`wir haben die Rechnung <strong style="color:#0f1f3d">${esc(d.altNummer)}</strong> storniert und angepasst. Die neue Rechnung <strong style="color:#0f1f3d">${esc(d.neuNummer)}</strong> über <strong style="color:#0f1f3d">€ ${fmt(d.betrag)}</strong> findest du im Anhang.`)
+        + p(`Bitte überweise nur den Betrag der neuen Rechnung und gib die neue Rechnungsnummer als Verwendungszweck an.`) + fuss),
+    };
+  }
+  if (art === "rechnung_storniert") {
+    return {
+      subject: `Rechnung ${d.altNummer} wurde storniert`,
+      html: baseTemplate(kopf("Rechnung storniert", gruss)
+        + p(`wir haben die Rechnung <strong style="color:#0f1f3d">${esc(d.altNummer)}</strong> storniert, weil für diesen Einsatz keine Vermittlung mehr zu verrechnen ist. Es ist nichts zu bezahlen.`) + fuss),
+    };
+  }
+  return { subject: "ODOJ", html: baseTemplate(kopf("ODOJ", gruss) + fuss) };
+}
+
+function internInfoTemplate(betreff: string, text: string): string {
+  return baseTemplate(`
+  <tr><td style="padding:36px 32px 28px">
+    <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#E8A020;text-transform:uppercase;letter-spacing:.8px">Interne Benachrichtigung</p>
+    <h2 style="margin:0 0 20px;font-size:20px;font-weight:800;color:#0f1f3d;line-height:1.3">${esc(betreff)}</h2>
+    <p style="margin:0;font-size:15px;color:#444;line-height:1.7">${esc(text).split(String.fromCharCode(10)).join("<br>")}</p>
   </td></tr>`);
 }
 
@@ -551,7 +637,7 @@ async function fetchZahlungshinweisData(admin: any, bewId: string) {
 // - Plattform-Automatik (5-Minuten-Lauf): alles
 // - Admins (auch im Support-Zugriff): alles außer den Automatik-Mails
 // - sonst nur, wenn eine echte Beziehung zwischen Absender und Empfänger besteht.
-const NUR_AUTOMATIK = new Set(["payment_request", "work_confirmed", "einsatz_erledigt_arbeitgeber", "rechnung_erstellt"]);
+const NUR_AUTOMATIK = new Set(["payment_request", "work_confirmed", "einsatz_erledigt_arbeitgeber", "rechnung_erstellt", "einsatz_meldung", "intern_info"]);
 
 async function pruefeMailBerechtigung(req: Request, admin: any, b: any): Promise<string | null> {
   const NEIN = "Nicht erlaubt.";
@@ -618,7 +704,7 @@ serve(async (req) => {
     const {
       type, recipientId, senderName, jobTitel, bewId, firmenname, jobberName, email,
       datum, lohnBetrag, jobberIban, gebuehr, odojIban, odojKontoinhaber, rechnungsnummer, betrag,
-      terminInfo, regType, regName, regEmail, regRefCode, invoiceId, grund, warAngenommen, jobberId, jobId, bewIds, korrektur
+      terminInfo, regType, regName, regEmail, regRefCode, invoiceId, grund, warAngenommen, jobberId, jobId, bewIds, korrektur, art, daten, betreff, text
     } = await req.json();
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
@@ -669,6 +755,18 @@ serve(async (req) => {
       });
     }
 
+    // Interne Info an info@odoj.at (nur Plattform): z. B. "Nutzer sollte gesperrt werden"
+    if (type === 'intern_info') {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from: FROM, to: "info@odoj.at", subject: withTestPrefix(String(betreff || "Interne Info")), html: internInfoTemplate(String(betreff || ""), String(text || "")) }),
+      });
+      const resBody = await res.json();
+      if (!res.ok) throw new Error(resBody?.message || "Resend-Fehler");
+      return new Response(JSON.stringify({ ok: true, id: resBody.id }), { headers: { ...cors, "Content-Type": "application/json" } });
+    }
+
     if (!recipientId) return new Response(JSON.stringify({ error: "recipientId fehlt" }), { status: 400, headers: cors });
 
     // Empfänger-E-Mail über Admin-API holen (sicher serverseitig)
@@ -702,7 +800,8 @@ serve(async (req) => {
       const result = await fetchRechnungData(admin, invoiceId);
       if (!result) return new Response(JSON.stringify({ error: "Rechnung nicht gefunden" }), { status: 404, headers: cors });
       subject = korrektur ? `Korrigierte Rechnung ${result.data.invoiceNumber} von ODOJ` : `Deine Rechnung ${result.data.invoiceNumber} von ODOJ`;
-      html = rechnungErstelltTemplate(recipientName, result.data.invoiceNumber, result.data.job.titel || "", result.data.amount, result.data.anzahlPersonen, result.data.einsatzdatum, !!korrektur);
+      html = rechnungErstelltTemplate(recipientName, result.data.invoiceNumber, result.data.job.titel || "", result.data.amount, result.data.anzahlPersonen, result.data.einsatzdatum, !!korrektur,
+        result.jobId ? `${SITE_URL}/einsatz-pruefen.html?job=${result.jobId}${result.terminId ? "&termin=" + result.terminId : ""}` : null);
       const safeInvName = result.data.invoiceNumber.replace(/[^a-zA-Z0-9-]/g, "") || "Rechnung";
       const rechnungFilename = `Rechnung-${safeInvName}.pdf`;
       // B3: die im Storage abgelegte, unveränderliche Kopie als Anhang
@@ -716,6 +815,25 @@ serve(async (req) => {
       attachments = [{ filename: rechnungFilename, content: bytesToBase64(rechnungBytes) }];
       // B3: jede Rechnungsmail geht zusätzlich als BCC an info@odoj.at.
       bcc = ["info@odoj.at"];
+    } else if (type === "einsatz_meldung") {
+      const dd = (daten && typeof daten === "object") ? daten : {};
+      const m = einsatzMeldungMail(String(art || ""), recipientName, dd);
+      subject = m.subject;
+      html = m.html;
+      if (art === "rechnung_angepasst") {
+        if (!dd.invoiceId) return new Response(JSON.stringify({ error: "invoiceId fehlt" }), { status: 400, headers: cors });
+        const rr = await fetchRechnungData(admin, dd.invoiceId);
+        if (!rr) return new Response(JSON.stringify({ error: "Rechnung nicht gefunden" }), { status: 404, headers: cors });
+        let pdfBytes: Uint8Array | null = null;
+        if (rr.pdfPfad) {
+          const { data: stored } = await admin.storage.from("rechnungen").download(rr.pdfPfad);
+          if (stored) pdfBytes = new Uint8Array(await stored.arrayBuffer());
+        }
+        if (!pdfBytes) pdfBytes = (await buildRechnungPdf(rr.data)).bytes;
+        const nm = rr.data.invoiceNumber.replace(/[^a-zA-Z0-9-]/g, "") || "Rechnung";
+        attachments = [{ filename: `Rechnung-${nm}.pdf`, content: bytesToBase64(pdfBytes) }];
+      }
+      if (art === "rechnung_angepasst" || art === "rechnung_storniert") bcc = ["info@odoj.at"];
     } else if (type === "new_message") {
       subject = `💬 Neue Nachricht von ${senderName} – ODOJ`;
       html = newMessageTemplate(recipientName, senderName || "", jobTitel || "", bewId || "");

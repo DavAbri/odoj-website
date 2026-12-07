@@ -301,6 +301,10 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
         Rechnungen
       </a>
+      <a href="#" class="nav-link" data-section="meldungen" onclick="showSection('meldungen');return false">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Einsatzmeldungen
+      </a>
       <a href="#" class="nav-link" data-section="umsatz" onclick="showSection('umsatz');return false">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
         Umsatz
@@ -486,6 +490,26 @@
           <tbody id="rech-ag-tbody">
             <tr><td colspan="5" class="table-empty">Wird geladen…</td></tr>
           </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- EINSATZMELDUNGEN / VERWARNUNGEN -->
+    <div id="section-meldungen" class="admin-section">
+      <div class="section-note">Hier siehst du, wenn Arbeitgeber jemanden als „Abgesagt“ oder „Nicht erschienen“ eingetragen haben. Ab der 2. aktiven Verwarnung bekommt ihr eine Mail an info@odoj.at – gesperrt wird <strong>nie automatisch</strong>, nur hier von euch.</div>
+      <h3 style="margin:18px 0 8px;font-size:15px;color:var(--navy)">Arbeitnehmer mit Verwarnungen</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Arbeitnehmer</th><th>Aktive Verwarnungen</th><th>Insgesamt</th><th>Konto</th><th>Aktion</th></tr></thead>
+          <tbody id="meld-jobber-tbody"><tr><td colspan="5" class="table-empty">Wird geladen…</td></tr></tbody>
+        </table>
+      </div>
+      <h3 style="margin:26px 0 8px;font-size:15px;color:var(--navy)">Alle Meldungen</h3>
+      <div class="table-controls"><input type="text" class="search-input" id="meld-search" placeholder="Arbeitnehmer, Arbeitgeber oder Job suchen…" oninput="renderMeldungen()"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Gemeldet am</th><th>Arbeitgeber</th><th>Arbeitnehmer</th><th>Job</th><th>Einsatz</th><th>Meldung</th><th>Verwarnung</th></tr></thead>
+          <tbody id="meld-tbody"><tr><td colspan="7" class="table-empty">Wird geladen…</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -677,6 +701,7 @@
     newsletter:  { title: 'Newsletter',  sub: '"Benachrichtigung beim Start"-Anmeldungen' },
     inserate:    { title: 'Inserate',    sub: 'Alle Jobinserate im Überblick' },
     rechnungen:  { title: 'Rechnungen',  sub: 'Vermittlungsgebühren pro Arbeitgeber' },
+    meldungen:   { title: 'Einsatzmeldungen', sub: 'Abgesagt / Nicht erschienen, Verwarnungen und Sperren' },
     umsatz:      { title: 'Umsatz',      sub: 'Vermittlungsgebühren gesamt und pro Monat' },
     launch:      { title: 'Launch',      sub: 'Vorschau-Modus & Start der Plattform' },
     support:     { title: 'Support-Zugriff', sub: 'Im Namen eines Arbeitgebers handeln' },
@@ -700,13 +725,14 @@
 
   // ── Data Loading ──
   async function loadAllData() {
-    await Promise.all([loadNutzer(), loadJobs(), loadBewerbungen(), loadRechnungen(), loadWaitlist(), loadEinstellungen(), loadAppSettings(), loadBewertungen(), loadTermine()]);
+    await Promise.all([loadNutzer(), loadJobs(), loadBewerbungen(), loadRechnungen(), loadWaitlist(), loadEinstellungen(), loadAppSettings(), loadBewertungen(), loadTermine(), loadMeldungen()]);
     renderNutzerStats();
     populateNutzerQuelleFilter();
     filterNutzerQuelle();
     renderNewsletterStats();
     filterInserate();
     renderRechnungenAgTable();
+    renderMeldungen();
     renderUmsatz();
     renderRechnungenBanner();
     renderLaunchSection();
@@ -1296,7 +1322,15 @@
     const btn = document.getElementById('nd-sperren-btn');
     const fehlerEl = document.getElementById('nd-loeschen-fehler');
     btn.disabled = true; fehlerEl.hidden = true;
-    const { error } = await odojSb.from('Profile').update({ gesperrt: sperren }).eq('user_id', userId);
+    let error = null;
+    try {
+      const { data, error: fnErr } = await odojSb.functions.invoke('nutzer-sperren', { body: { userId, sperren, notiz: '' } });
+      if (fnErr || data?.error) {
+        let msg = data?.error;
+        if (!msg && fnErr?.context?.json) { try { msg = (await fnErr.context.json())?.error; } catch (_) {} }
+        error = { message: msg || fnErr?.message || 'Unbekannter Fehler' };
+      }
+    } catch (e) { error = { message: e?.message || String(e) }; }
     if (error) {
       btn.disabled = false;
       fehlerEl.textContent = 'Sperren nicht möglich: ' + error.message; fehlerEl.hidden = false;
@@ -1460,6 +1494,7 @@
   // Wer hat sich beworben, wer wurde angenommen (aus den bereits geladenen
   // Daten, keine zusätzliche Abfrage). Klick auf eine Person öffnet ihre Details.
   function aiBewStatus(b) {
+    if (b.einsatz_status === 'abgesagt') return ['Abgesagt', '#FFF4E0', '#A05000'];
     if (b.nicht_gekommen) return ['Nicht erschienen', '#FDE8E8', '#c0392b'];
     if (b.status === 'abgeschlossen' || b.anwesenheit_bestaetigt) return ['Gearbeitet', '#E6F5EE', '#1A7A50'];
     if (b.status === 'angenommen') return ['Angenommen', '#E6F5EE', '#1A7A50'];
@@ -1632,6 +1667,89 @@
       const labels = { bezahlt: 'Als bezahlt markiert', offen: 'Auf offen gesetzt', storniert: 'Storniert' };
       showToast(labels[status] || 'Aktualisiert', 'success');
     } catch (_) { showToast('Fehler', 'error'); }
+  }
+
+  // ── Einsatzmeldungen / Verwarnungen ──
+  let allMeldungen = [], allVerwarnungen = [];
+  const MELD_LABEL = { abgesagt: 'Abgesagt', nicht_erschienen: 'Nicht erschienen' };
+  async function loadMeldungen() {
+    try {
+      const [m, v] = await Promise.all([
+        odojSb.from('bewerbungen').select('id, jobber_id, arbeitgeber_id, job_id, termin_id, einsatz_status, einsatz_status_am')
+          .not('einsatz_status', 'is', null).order('einsatz_status_am', { ascending: false }).limit(ADMIN_LOAD_LIMIT),
+        odojSb.from('verwarnungen').select('*').order('erstellt_am', { ascending: false }).limit(ADMIN_LOAD_LIMIT),
+      ]);
+      allMeldungen = m.data || []; allVerwarnungen = v.data || [];
+    } catch (_) { allMeldungen = []; allVerwarnungen = []; }
+  }
+  function verwarnungAktiv(v) {
+    const monate = 12;
+    const grenze = new Date(); grenze.setMonth(grenze.getMonth() - monate);
+    return v.status === 'aktiv' && new Date(v.erstellt_am) > grenze;
+  }
+  function renderMeldungen() {
+    const q = (document.getElementById('meld-search')?.value || '').toLowerCase();
+    // Arbeitnehmer-Tabelle
+    const proJobber = {};
+    allVerwarnungen.forEach(v => { (proJobber[v.jobber_id] ||= []).push(v); });
+    const jRows = Object.entries(proJobber).map(([id, liste]) => {
+      const n = findNutzer(id) || {};
+      const aktive = liste.filter(verwarnungAktiv);
+      const aid = String(id).replace(/'/g, "\\'");
+      const knoepfe = aktive.map(v => `<button class="btn-sm btn-secondary" onclick="verwarnungZuruecknehmen('${String(v.id).replace(/'/g, "\\'")}')">Verwarnung vom ${fmtDate(v.erstellt_am)} zurücknehmen</button>`).join(' ');
+      return { aktive: aktive.length, html: `<tr>
+        <td style="font-weight:600">${escHtml(nutzerName(n) || id)}<div style="font-size:11px;color:var(--text2)">${escHtml(n.email || '')}</div></td>
+        <td style="text-align:center"><span class="badge ${aktive.length >= 2 ? 'badge-red' : 'badge-yellow'}">${aktive.length}</span>${aktive.length >= 2 ? '<div style="font-size:11px;color:#c0392b;font-weight:600">sollte gesperrt werden</div>' : ''}</td>
+        <td style="text-align:center">${liste.length}</td>
+        <td>${n.gesperrt ? '<span class="badge badge-red">Gesperrt</span>' : '<span class="badge badge-green">Aktiv</span>'}</td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">${knoepfe}
+          <button class="btn-sm ${n.gesperrt ? 'btn-secondary' : 'btn-sperren'}" onclick="kontoSperrenAdmin('${aid}', ${n.gesperrt ? 'false' : 'true'})">${n.gesperrt ? 'Sperre aufheben' : 'Konto sperren'}</button></td>
+      </tr>` };
+    }).sort((a, b) => b.aktive - a.aktive);
+    const jt = document.getElementById('meld-jobber-tbody');
+    if (jt) jt.innerHTML = jRows.length ? jRows.map(r => r.html).join('') : '<tr><td colspan="5" class="table-empty">Noch keine Verwarnungen</td></tr>';
+
+    // Meldungen
+    let rows = allMeldungen.map(m => {
+      const ag = findNutzer(m.arbeitgeber_id) || {}, jb = findNutzer(m.jobber_id) || {}, job = findJob(m.job_id) || {};
+      const ver = allVerwarnungen.find(v => v.bewerbung_id === m.id);
+      return { m, ag: nutzerName(ag), jb: nutzerName(jb), job: job.titel || '–', ver, datum: ver?.einsatz_datum || job.datum };
+    });
+    if (q) rows = rows.filter(r => (r.ag + ' ' + r.jb + ' ' + r.job).toLowerCase().includes(q));
+    const mt = document.getElementById('meld-tbody');
+    if (mt) mt.innerHTML = rows.length ? rows.map(r => `<tr>
+      <td>${fmtDate(r.m.einsatz_status_am)}</td><td>${escHtml(r.ag || '–')}</td><td style="font-weight:600">${escHtml(r.jb || '–')}</td>
+      <td>${escHtml(r.job)}</td><td>${r.datum ? fmtDate(r.datum) : '–'}</td>
+      <td><span class="badge ${r.m.einsatz_status === 'nicht_erschienen' ? 'badge-red' : 'badge-yellow'}">${MELD_LABEL[r.m.einsatz_status] || r.m.einsatz_status}</span></td>
+      <td>${r.ver ? (r.ver.status === 'aktiv' ? 'aktiv' : 'zurückgenommen') : '–'}</td></tr>`).join('')
+      : '<tr><td colspan="7" class="table-empty">Keine Meldungen</td></tr>';
+  }
+  async function verwarnungZuruecknehmen(id) {
+    const notiz = prompt('Verwarnung zurücknehmen.\nNotiz (optional, z. B. Grund):', '');
+    if (notiz === null) return;
+    const { error } = await odojSb.rpc('verwarnung_zuruecknehmen', { p_verwarnung_id: id, p_notiz: notiz });
+    if (error) { showToast('Nicht möglich: ' + error.message, 'error'); return; }
+    showToast('Verwarnung zurückgenommen', 'success');
+    await loadMeldungen(); renderMeldungen();
+  }
+  async function kontoSperrenAdmin(userId, sperren) {
+    const n = findNutzer(userId) || {};
+    const name = nutzerName(n) || 'diesen Nutzer';
+    const notiz = prompt(sperren
+      ? `${name} sperren?\n\nSV-Nummer und E-Mail kommen auf die Sperrliste, offene Bewerbungen werden zurückgezogen, Arbeitgeber und Nutzer bekommen eine Mail.\n\nNotiz (optional):`
+      : `Sperre für ${name} aufheben?\n(Der Sperrlisten-Eintrag wird ebenfalls entfernt.)\n\nNotiz (optional):`, '');
+    if (notiz === null) return;
+    try {
+      const { data, error } = await odojSb.functions.invoke('nutzer-sperren', { body: { userId, sperren, notiz } });
+      if (error || data?.error) {
+        let msg = data?.error;
+        if (!msg && error?.context?.json) { try { msg = (await error.context.json())?.error; } catch (_) {} }
+        throw new Error(msg || error?.message || 'Unbekannter Fehler');
+      }
+      n.gesperrt = sperren;
+      showToast(sperren ? `Gesperrt (${data.zurueckgezogen || 0} Bewerbung(en) zurückgezogen)` : 'Sperre aufgehoben', 'success');
+      renderMeldungen(); filterNutzerQuelle();
+    } catch (e) { showToast('Fehler: ' + (e?.message || e), 'error'); }
   }
 
   // ── Rechnung korrigieren ──
