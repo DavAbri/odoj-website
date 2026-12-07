@@ -411,15 +411,7 @@ function rechnungErstelltTemplate(recipientName: string, invoiceNumber: string, 
     </td></tr></table>
     ${korrektur ? "" : `<p style="margin:24px 0 0;font-size:13px;color:#7a8fa8;line-height:1.6">
       War jemand nicht anwesend, obwohl er zugesagt hatte? Dann
-      <a href="mailto:info@odoj.at?subject=${encodeURIComponent("Rechnung " + invoiceNumber + " – Person nicht erschienen")}&body=${encodeURIComponent("Hallo ODOJ-Team,
-
-bei der Rechnung " + invoiceNumber + " (" + jobTitel + ") war folgende Person nicht anwesend:
-
-Name: 
-
-Bitte die Rechnung anpassen.
-
-Danke!")}" style="color:#0f1f3d;font-weight:600">melde es uns kurz per Mail</a>
+      <a href="mailto:info@odoj.at?subject=${encodeURIComponent("Rechnung " + invoiceNumber + " – Person nicht erschienen")}&body=${encodeURIComponent("Hallo ODOJ-Team,\n\nbei der Rechnung " + invoiceNumber + " (" + jobTitel + ") war folgende Person nicht anwesend:\n\nName: \n\nBitte die Rechnung anpassen.\n\nDanke!")}" style="color:#0f1f3d;font-weight:600">melde es uns kurz per Mail</a>
       &ndash; wir passen die Rechnung an und senden dir die korrigierte Fassung.
     </p>`}
   </td></tr>`);
