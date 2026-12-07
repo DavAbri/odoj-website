@@ -297,7 +297,7 @@ export async function buildRechnungPdf(d: RechnungData): Promise<{ bytes: Uint8A
 // einer bereits ausgestellten Rechnung nachträglich ändert (z.B. durch eine
 // später geänderte Firmenadresse), und erfüllt die 7-Jahre-Aufbewahrungs-
 // pflicht. upsert:false lässt eine bestehende Datei nie überschreiben.
-export async function persistRechnungPdf(admin: any, invoiceId: string): Promise<string | null> {
+export async function persistRechnungPdf(admin: any, invoiceId: string, overwrite = false): Promise<string | null> {
   const result = await fetchRechnungData(admin, invoiceId);
   if (!result) return null;
   const { bytes } = await buildRechnungPdf(result.data);
@@ -305,7 +305,7 @@ export async function persistRechnungPdf(admin: any, invoiceId: string): Promise
 
   const { error: uploadErr } = await admin.storage
     .from("rechnungen")
-    .upload(pfad, bytes, { contentType: "application/pdf", upsert: false });
+    .upload(pfad, bytes, { contentType: "application/pdf", upsert: overwrite });
   if (uploadErr && !String(uploadErr.message || "").includes("already exists")) {
     console.error("persistRechnungPdf upload error:", uploadErr.message);
     return null;

@@ -384,7 +384,7 @@ function einsatzErledigtArbeitgeberTemplate(
   </td></tr>`);
 }
 
-function rechnungErstelltTemplate(recipientName: string, invoiceNumber: string, jobTitel: string, amount: number, anzahl: number, einsatzdatum: string | null = null): string {
+function rechnungErstelltTemplate(recipientName: string, invoiceNumber: string, jobTitel: string, amount: number, anzahl: number, einsatzdatum: string | null = null, korrektur = false): string {
   const greeting = recipientName ? `Hallo ${esc(recipientName)},` : "Hallo,";
   const fmt = (n: number) => n.toLocaleString("de-AT", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const leistungText = anzahl > 1 ? `${anzahl} durchgeführte Vermittlungen` : "die Vermittlung des Einsatzes";
@@ -394,15 +394,16 @@ function rechnungErstelltTemplate(recipientName: string, invoiceNumber: string, 
     : "";
   return baseTemplate(`
   <tr><td style="padding:36px 32px 28px">
-    <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#E8A020;text-transform:uppercase;letter-spacing:.8px">Neue Rechnung</p>
+    <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#E8A020;text-transform:uppercase;letter-spacing:.8px">${korrektur ? "Korrigierte Rechnung" : "Neue Rechnung"}</p>
     <h2 style="margin:0 0 20px;font-size:22px;font-weight:800;color:#0f1f3d;line-height:1.3">${greeting}</h2>
     <p style="margin:0 0 20px;font-size:15px;color:#444;line-height:1.7">
-      anbei die Rechnung <strong style="color:#0f1f3d">${esc(invoiceNumber)}</strong> für ${leistungText}
+      ${korrektur ? "anbei die korrigierte Rechnung" : "anbei die Rechnung"} <strong style="color:#0f1f3d">${esc(invoiceNumber)}</strong> für ${leistungText}
       <strong style="color:#0f1f3d">${esc(jobTitel)}</strong>${tagText} über <strong style="color:#0f1f3d">€ ${fmt(amount)}</strong>.
     </p>
     <p style="margin:0 0 24px;font-size:14px;color:#7a5500;background:#fff8e8;border-radius:8px;padding:12px 16px;line-height:1.6">
       Bitte gib bei der Überweisung als Verwendungszweck die Rechnungsnummer <strong>${esc(invoiceNumber)}</strong> an.
     </p>
+    ${korrektur ? `<p style="margin:0 0 24px;font-size:14px;color:#444;line-height:1.6">Diese Rechnung ersetzt die bisherige Rechnung mit derselben Nummer. Bitte überweise nur den hier genannten Betrag.</p>` : ""}
     <table cellpadding="0" cellspacing="0"><tr><td style="background:#0f1f3d;border-radius:8px">
       <a href="${SITE_URL}/profil.html" style="display:inline-block;padding:14px 28px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none">
         Rechnung ansehen &rarr;
@@ -612,7 +613,7 @@ serve(async (req) => {
     const {
       type, recipientId, senderName, jobTitel, bewId, firmenname, jobberName, email,
       datum, lohnBetrag, jobberIban, gebuehr, odojIban, odojKontoinhaber, rechnungsnummer, betrag,
-      terminInfo, regType, regName, regEmail, regRefCode, invoiceId, grund, warAngenommen, jobberId, jobId, bewIds
+      terminInfo, regType, regName, regEmail, regRefCode, invoiceId, grund, warAngenommen, jobberId, jobId, bewIds, korrektur
     } = await req.json();
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
@@ -695,8 +696,8 @@ serve(async (req) => {
       if (!invoiceId) return new Response(JSON.stringify({ error: "invoiceId fehlt" }), { status: 400, headers: cors });
       const result = await fetchRechnungData(admin, invoiceId);
       if (!result) return new Response(JSON.stringify({ error: "Rechnung nicht gefunden" }), { status: 404, headers: cors });
-      subject = `Deine Rechnung ${result.data.invoiceNumber} von ODOJ`;
-      html = rechnungErstelltTemplate(recipientName, result.data.invoiceNumber, result.data.job.titel || "", result.data.amount, result.data.anzahlPersonen, result.data.einsatzdatum);
+      subject = korrektur ? `Korrigierte Rechnung ${result.data.invoiceNumber} von ODOJ` : `Deine Rechnung ${result.data.invoiceNumber} von ODOJ`;
+      html = rechnungErstelltTemplate(recipientName, result.data.invoiceNumber, result.data.job.titel || "", result.data.amount, result.data.anzahlPersonen, result.data.einsatzdatum, !!korrektur);
       const safeInvName = result.data.invoiceNumber.replace(/[^a-zA-Z0-9-]/g, "") || "Rechnung";
       const rechnungFilename = `Rechnung-${safeInvName}.pdf`;
       // B3: die im Storage abgelegte, unveränderliche Kopie als Anhang

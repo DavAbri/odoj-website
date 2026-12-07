@@ -582,6 +582,29 @@
 </div>
 
 <!-- Händische Rechnung erstellen -->
+<div class="modal-overlay" id="rechnung-korrektur-modal">
+  <div class="modal-box" style="max-width:560px">
+    <div class="modal-header">
+      <div class="modal-title" id="rk-titel">Rechnung bearbeiten</div>
+      <button class="modal-close" onclick="closeModal('rechnung-korrektur-modal')">✕</button>
+    </div>
+    <div class="section-note" style="margin-bottom:16px">Zum Beispiel, wenn jemand spontan doch nicht gekommen ist: Anzahl Personen ändern. Die Rechnungsnummer bleibt gleich, der Betrag wird neu berechnet (15 € pro Person, ab 4 Personen pauschal 50 €) und das PDF wird ersetzt.</div>
+    <div class="mr-fehler" id="rk-fehler"></div>
+    <div class="mr-grid">
+      <div class="mr-voll" id="rk-text-wrap" style="display:none"><label class="nd-label" for="rk-text">Text (steht als Tätigkeit auf der Rechnung)</label>
+        <input class="mr-input" id="rk-text" maxlength="150"></div>
+      <div><label class="nd-label" for="rk-datum">Datum des Einsatzes</label><input type="date" class="mr-input" id="rk-datum"></div>
+      <div><label class="nd-label" for="rk-anzahl">Anzahl Personen</label><input type="number" min="1" step="1" class="mr-input" id="rk-anzahl" oninput="rkSumme()"></div>
+    </div>
+    <div class="mr-summe"><span>Neuer Rechnungsbetrag</span><span><span id="rk-alt" style="font-weight:400;color:var(--text2);margin-right:8px"></span><span id="rk-summe"></span></span></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:18px"><input type="checkbox" id="rk-senden" checked> Korrigierte Rechnung per Mail an den Arbeitgeber senden (Kopie an info@odoj.at)</label>
+    <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn-sm btn-secondary" style="padding:10px 16px;font-size:13px" onclick="closeModal('rechnung-korrektur-modal')">Abbrechen</button>
+      <button class="btn-sm btn-success" style="padding:10px 16px;font-size:13px" id="rk-speichern" onclick="rkSpeichern()">Speichern</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-overlay" id="manuell-rechnung-modal">
   <div class="modal-box" style="max-width:560px">
     <div class="modal-header">
@@ -1573,13 +1596,14 @@
     const list = allRechnungen.filter(r => r.arbeitgeber_id === agId);
     const rows = list.map(r => {
       const job = findJob(r.job_id);
-      const jobTitel = escHtml(job?.titel || r.titel || 'Unbekannter Job') + (r.manuell ? ' <span class="badge badge-gray">händisch</span>' : '');
+      const jobTitel = escHtml(job?.titel || r.titel || 'Unbekannter Job') + (r.manuell ? ' <span class="badge badge-gray">händisch</span>' : '') + (r.korrigiert_am ? ' <span class="badge badge-gray">korrigiert</span>' : '');
       const id  = String(r.id).replace(/'/g, "\\'");
       const aktionen = r.payment_status === 'storniert'
         ? `<button class="btn-sm btn-secondary" onclick="setRechnungStatus('${id}','${agId}','offen')">Stornierung aufheben</button>`
         : `${r.payment_status !== 'bezahlt'
             ? `<button class="btn-sm btn-success" onclick="setRechnungStatus('${id}','${agId}','bezahlt')">Als bezahlt</button>`
             : `<button class="btn-sm btn-secondary" onclick="setRechnungStatus('${id}','${agId}','offen')">Auf offen setzen</button>`}
+           <button class="btn-sm btn-secondary" onclick="openRechnungKorrektur('${id}')">Bearbeiten</button>
            <button class="btn-sm btn-secondary" onclick="setRechnungStatus('${id}','${agId}','storniert')">Stornieren</button>`;
       return `<div class="detail-row" style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);gap:10px">
         <div style="min-width:0">
@@ -1608,6 +1632,84 @@
       const labels = { bezahlt: 'Als bezahlt markiert', offen: 'Auf offen gesetzt', storniert: 'Storniert' };
       showToast(labels[status] || 'Aktualisiert', 'success');
     } catch (_) { showToast('Fehler', 'error'); }
+  }
+
+  // ── Rechnung korrigieren ──
+  let rkRechnung = null;
+  async function openRechnungKorrektur(id) {
+    const r = allRechnungen.find(x => x.id == id);
+    if (!r) return;
+    rkRechnung = r;
+    let n = null;
+    try {
+      const { count, error } = await odojSb.from('invoice_items').select('id', { count: 'exact', head: true }).eq('invoice_id', r.id);
+      if (!error && count >= 1) n = count;
+    } catch (_) {}
+    if (!n) n = Number(r.amount) === 50 ? 4 : Math.max(1, Math.round(Number(r.amount) / 15));
+    document.getElementById('rk-titel').textContent = 'Rechnung ' + (r.invoice_number || '') + ' bearbeiten';
+    const frei = !r.job_id;
+    document.getElementById('rk-text-wrap').style.display = frei ? '' : 'none';
+    document.getElementById('rk-text').value = frei ? (r.titel || '') : '';
+    document.getElementById('rk-datum').value = String(r.einsatzdatum || r.created_at || '').slice(0, 10);
+    document.getElementById('rk-anzahl').value = n;
+    document.getElementById('rk-alt').textContent = 'bisher ' + fmtEuro(r.amount);
+    document.getElementById('rk-senden').checked = true;
+    document.getElementById('rk-fehler').style.display = 'none';
+    document.getElementById('rk-speichern').disabled = false;
+    rkSumme();
+    openModal('rechnung-korrektur-modal');
+  }
+  function rkSumme() {
+    const n = parseInt(document.getElementById('rk-anzahl').value, 10);
+    const betrag = n >= 1 ? mrBetrag(n) : 0;
+    document.getElementById('rk-summe').textContent = fmtEuro(betrag) + (n >= 4 ? ' (Pauschale)' : n >= 1 ? ` (${n} × 15 €)` : '');
+    return betrag;
+  }
+  function rkFehler(text) {
+    const el = document.getElementById('rk-fehler');
+    el.textContent = text; el.style.display = 'block';
+  }
+  async function rkSpeichern() {
+    const r = rkRechnung;
+    if (!r) return;
+    const daten = {
+      invoiceId: r.id,
+      datum: document.getElementById('rk-datum').value,
+      anzahl: parseInt(document.getElementById('rk-anzahl').value, 10),
+      titel: r.job_id ? '' : document.getElementById('rk-text').value.trim(),
+      senden: document.getElementById('rk-senden').checked,
+    };
+    if (!daten.datum) return rkFehler('Bitte das Datum eintragen.');
+    if (!(daten.anzahl >= 1)) return rkFehler('Bitte die Anzahl Personen eintragen (mindestens 1). Soll gar nichts verrechnet werden, bitte die Rechnung stornieren.');
+    if (!r.job_id && !daten.titel) return rkFehler('Bitte den Text eintragen.');
+    document.getElementById('rk-fehler').style.display = 'none';
+    const summe = rkSumme();
+    const bezahlt = r.payment_status === 'bezahlt' ? '\n\nACHTUNG: Diese Rechnung ist schon als bezahlt markiert.' : '';
+    if (!confirm(`Rechnung ${r.invoice_number} ändern:\n${fmtEuro(r.amount)} → ${fmtEuro(summe)} (${daten.anzahl} ${daten.anzahl === 1 ? 'Person' : 'Personen'}, ${fmtDate(daten.datum)})\n\n${daten.senden ? 'Das PDF wird ersetzt und die korrigierte Rechnung per Mail gesendet.' : 'Das PDF wird ersetzt (keine Mail).'}${bezahlt}`)) return;
+
+    const btn = document.getElementById('rk-speichern');
+    btn.disabled = true; btn.textContent = 'Wird gespeichert…';
+    try {
+      const { data, error } = await odojSb.functions.invoke('rechnung-korrigieren', { body: daten });
+      if (error || data?.error) {
+        let msg = data?.error;
+        if (!msg && error?.context?.json) { try { msg = (await error.context.json())?.error; } catch (_) {} }
+        throw new Error(msg || error?.message || 'Unbekannter Fehler');
+      }
+      closeModal('rechnung-korrektur-modal');
+      const ok = data.mailGesendet !== false;
+      showToast(daten.senden
+        ? (ok ? `Rechnung ${data.invoiceNumber} korrigiert und gesendet` : `Rechnung ${data.invoiceNumber} korrigiert – Mail fehlgeschlagen!`)
+        : `Rechnung ${data.invoiceNumber} korrigiert`, ok ? 'success' : 'error');
+      await loadRechnungen();
+      renderRechnungenAgTable();
+      renderUmsatz();
+      if (r.arbeitgeber_id) renderAgRechnungenList(r.arbeitgeber_id);
+    } catch (e) {
+      rkFehler('Rechnung wurde nicht geändert: ' + (e?.message || e));
+    } finally {
+      btn.disabled = false; btn.textContent = 'Speichern';
+    }
   }
 
   // ── Händische Rechnung ──
