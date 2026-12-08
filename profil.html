@@ -1448,7 +1448,54 @@ function renderPasswortCard() {
         <div id="pw-error" style="display:none;color:#C0392B;font-size:13px;font-weight:600;padding:4px 0"></div>
         <button class="btn-save" onclick="changePassword()">Passwort ändern</button>
       </div>
+    </div>
+    <div class="profil-card" id="konto-loeschen-card">
+      <h2 class="profil-section-title">Konto löschen</h2>
+      <p style="font-size:14px;color:#555;line-height:1.55;margin:0 0 14px;max-width:520px">Du kannst dein ODOJ-Konto jederzeit löschen. Deine persönlichen Daten, dein Lebenslauf, deine Dokumente und deine Nachrichten werden dabei entfernt. Rechnungen müssen wir aus gesetzlichen Gründen aufbewahren – das geschieht ohne deinen Namen. <strong>Das kann nicht rückgängig gemacht werden.</strong></p>
+      <button class="btn-save" id="konto-loeschen-start" style="background:#C0392B" onclick="kontoLoeschenOeffnen()">Konto löschen …</button>
+      <div id="konto-loeschen-box" style="display:none;margin-top:14px;max-width:420px">
+        <div class="profil-field">
+          <label>Zur Bestätigung bitte <strong>LÖSCHEN</strong> eintippen</label>
+          <input type="text" id="konto-loeschen-wort" placeholder="LÖSCHEN" autocomplete="off" autocapitalize="characters">
+        </div>
+        <div id="konto-loeschen-fehler" style="display:none;color:#C0392B;font-size:13px;font-weight:600;padding:4px 0"></div>
+        <button class="btn-save" id="konto-loeschen-ok" style="background:#C0392B" onclick="kontoLoeschenAusfuehren()">Konto endgültig löschen</button>
+        <button class="btn-save" style="background:#8a8f99;margin-left:8px" onclick="document.getElementById('konto-loeschen-box').style.display='none'">Abbrechen</button>
+      </div>
     </div>`;
+}
+
+function kontoLoeschenOeffnen() {
+  document.getElementById('konto-loeschen-box').style.display = 'block';
+  document.getElementById('konto-loeschen-wort').focus();
+}
+
+async function kontoLoeschenAusfuehren() {
+  const fehler = document.getElementById('konto-loeschen-fehler');
+  const btn = document.getElementById('konto-loeschen-ok');
+  fehler.style.display = 'none';
+  if (document.getElementById('konto-loeschen-wort').value.trim().toUpperCase() !== 'LÖSCHEN') {
+    fehler.textContent = 'Bitte tippe LÖSCHEN ein, um zu bestätigen.'; fehler.style.display = 'block'; return;
+  }
+  if (!confirm('Bist du ganz sicher? Dein Konto wird endgültig gelöscht und du wirst abgemeldet.')) return;
+  btn.disabled = true; btn.textContent = 'Wird gelöscht …';
+  try {
+    const { data: { session } } = await odojSb.auth.getSession();
+    const r = await fetch(ODOJ_SUPABASE_URL + '/functions/v1/konto-loeschen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + session.access_token, 'apikey': ODOJ_SUPABASE_KEY },
+      body: JSON.stringify({ bestaetigung: 'LÖSCHEN' })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'Löschen nicht möglich.');
+    try { await odojSb.auth.signOut(); } catch (_) {}
+    localStorage.removeItem('odoj_rolle');
+    alert('Dein Konto wurde gelöscht. Alles Gute!');
+    window.location.href = 'index.html';
+  } catch (e) {
+    fehler.textContent = e.message; fehler.style.display = 'block';
+    btn.disabled = false; btn.textContent = 'Konto endgültig löschen';
+  }
 }
 
 async function changePassword() {
