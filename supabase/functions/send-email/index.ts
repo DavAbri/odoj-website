@@ -361,8 +361,14 @@ function stammkraftBenachrichtigungTemplate(recipientName: string, firmenname: s
 }
 
 function einsatzErledigtArbeitgeberTemplate(
-  recipientName: string, jobTitel: string, jobId: string, bewId: string, jobberName: string
+  recipientName: string, jobTitel: string, jobId: string, bewId: string, jobberNamen: string[]
 ): string {
+  // Eine Mail pro Inserat: alle Jobber des Einsatzes stehen darin, der Link
+  // öffnet ein Fenster, in dem alle bewertet werden können.
+  const mehrere = jobberNamen.length > 1;
+  const namen = mehrere
+    ? jobberNamen.slice(0, -1).join(", ") + " und " + jobberNamen[jobberNamen.length - 1]
+    : (jobberNamen[0] || "dem Jobber");
   const greeting = recipientName ? `Hallo ${esc(recipientName)},` : "Hallo,";
   const link = `${SITE_URL}/meine-inserate.html?job=${jobId}&bew=${bewId}&rate=1`;
   return baseTemplate(`
@@ -370,11 +376,11 @@ function einsatzErledigtArbeitgeberTemplate(
     <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#1a7a50;text-transform:uppercase;letter-spacing:.8px">Einsatz beendet</p>
     <h2 style="margin:0 0 20px;font-size:22px;font-weight:800;color:#0f1f3d;line-height:1.3">${greeting}</h2>
     <p style="margin:0 0 20px;font-size:15px;color:#444;line-height:1.7">
-      der Einsatz <strong style="color:#0f1f3d">${esc(jobTitel)}</strong> mit <strong style="color:#0f1f3d">${esc(jobberName)}</strong> ist beendet.
+      der Einsatz <strong style="color:#0f1f3d">${esc(jobTitel)}</strong> mit <strong style="color:#0f1f3d">${esc(namen)}</strong> ist beendet.
     </p>
     <div style="background:#fffbf0;border:1.5px solid #f5be5a;border-radius:10px;padding:22px 24px;margin-top:8px;text-align:center">
-      <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:#0f1f3d">Wie war die Zusammenarbeit mit ${esc(jobberName)}?</p>
-      <p style="margin:0 0 18px;font-size:13px;color:#888;line-height:1.6">Ihre Bewertung hilft anderen Arbeitgebern auf der Plattform.</p>
+      <p style="margin:0 0 4px;font-size:15px;font-weight:700;color:#0f1f3d">${mehrere ? "Wie war die Zusammenarbeit mit Ihren Jobbern?" : "Wie war die Zusammenarbeit mit " + esc(namen) + "?"}</p>
+      <p style="margin:0 0 18px;font-size:13px;color:#888;line-height:1.6">${mehrere ? "Sie können alle Jobber dieses Einsatzes in einem Schritt bewerten. " : ""}Ihre Bewertung hilft anderen Arbeitgebern auf der Plattform.</p>
       <table cellpadding="0" cellspacing="0" style="margin:0 auto"><tr><td style="background:#0f1f3d;border-radius:8px">
         <a href="${link}" style="display:inline-block;padding:14px 28px;color:#ffffff;font-size:15px;font-weight:700;text-decoration:none;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif">
           Jetzt bewerten &rarr;
@@ -704,7 +710,7 @@ serve(async (req) => {
     const {
       type, recipientId, senderName, jobTitel, bewId, firmenname, jobberName, email,
       datum, lohnBetrag, jobberIban, gebuehr, odojIban, odojKontoinhaber, rechnungsnummer, betrag,
-      terminInfo, regType, regName, regEmail, regRefCode, invoiceId, grund, warAngenommen, jobberId, jobId, bewIds, korrektur, art, daten, betreff, text
+      terminInfo, regType, regName, regEmail, regRefCode, invoiceId, grund, warAngenommen, jobberId, jobberIds, jobId, bewIds, korrektur, art, daten, betreff, text
     } = await req.json();
 
     const admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
@@ -870,14 +876,18 @@ serve(async (req) => {
       subject = `Zahlungshinweis – ${erste.jobTitel}`;
       html = paymentRequestTemplate(recipientName, erste.jobTitel, erste.datum, jobberListe);
     } else if (type === "einsatz_erledigt_arbeitgeber") {
-      let jobberNameAuto = "den Jobber";
-      if (jobberId) {
-        const { data: jp } = await admin.from("Profile").select("vorname, nachname").eq("user_id", jobberId).maybeSingle();
+      const idListe: string[] = Array.isArray(jobberIds) && jobberIds.length ? jobberIds : (jobberId ? [jobberId] : []);
+      const jobberNamen: string[] = [];
+      for (const id of idListe) {
+        const { data: jp } = await admin.from("Profile").select("vorname, nachname").eq("user_id", id).maybeSingle();
         const n = `${jp?.vorname || ""} ${jp?.nachname || ""}`.trim();
-        if (n) jobberNameAuto = n;
+        if (n) jobberNamen.push(n);
       }
-      subject = `Einsatz beendet – bitte ${jobberNameAuto} bewerten`;
-      html = einsatzErledigtArbeitgeberTemplate(recipientName, jobTitel || "Tagesjob", jobId || "", bewId || "", jobberNameAuto);
+      if (!jobberNamen.length) jobberNamen.push("den Jobber");
+      subject = jobberNamen.length > 1
+        ? `Einsatz beendet – bitte Ihre Jobber bewerten (${jobTitel || "Tagesjob"})`
+        : `Einsatz beendet – bitte ${jobberNamen[0]} bewerten`;
+      html = einsatzErledigtArbeitgeberTemplate(recipientName, jobTitel || "Tagesjob", jobId || "", bewId || "", jobberNamen);
     } else if (type === "bewerbung_storniert") {
       subject = warAngenommen
         ? `Stornierung: ${jobberName || "Ein Jobber"} – ${jobTitel || ""}`
