@@ -111,6 +111,9 @@ serve(async (req) => {
     const { data: endeFaellig, error: endeErr } = await admin.rpc("faellige_termin_ende_bewerbungen");
     if (endeErr) result.fehler.push("faellige-termin-ende: " + endeErr.message);
 
+    // Arbeitgeber bekommt EINE "bitte bewerten"-Mail pro Inserat (nicht pro Jobber)
+    const bewertenMails = new Map<string, { arbeitgeberId: string; jobId: string; jobTitel: string; erstBewId: string; jobberIds: string[] }>();
+
     for (const b of (endeFaellig as any[]) || []) {
       const nowIso = new Date().toISOString();
       await admin.from("bewerbungen").update({
@@ -140,8 +143,14 @@ serve(async (req) => {
       });
 
       await sendEmail(admin, { type: "work_confirmed", recipientId: b.jobber_id, firmenname, jobTitel, bewId: b.bewerbung_id });
-      await sendEmail(admin, { type: "einsatz_erledigt_arbeitgeber", recipientId: b.arbeitgeber_id, jobTitel, bewId: b.bewerbung_id, jobId: b.job_id, jobberId: b.jobber_id });
+      const g = bewertenMails.get(b.job_id) || { arbeitgeberId: b.arbeitgeber_id, jobId: b.job_id, jobTitel, erstBewId: b.bewerbung_id, jobberIds: [] };
+      if (!g.jobberIds.includes(b.jobber_id)) g.jobberIds.push(b.jobber_id);
+      bewertenMails.set(b.job_id, g);
       result.ende_mails++;
+    }
+
+    for (const g of bewertenMails.values()) {
+      await sendEmail(admin, { type: "einsatz_erledigt_arbeitgeber", recipientId: g.arbeitgeberId, jobTitel: g.jobTitel, bewId: g.erstBewId, jobId: g.jobId, jobberIds: g.jobberIds });
     }
 
     // ── 3) Einsatztag zu Ende: ODOJ-Rechnung für diesen Tag (eigene Mail) ──
