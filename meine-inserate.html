@@ -482,6 +482,19 @@
 }
 .bew-stern.active { color: var(--accent); }
 .bew-stern:hover  { transform: scale(1.15); }
+.bew-rate-list { display: flex; flex-direction: column; gap: 14px; margin-bottom: 18px; max-height: 46vh; overflow-y: auto; text-align: left; }
+.bew-rate-card { border: 1.5px solid var(--gray-lt); border-radius: var(--r-sm); padding: 14px 16px; background: var(--off); }
+.bew-rate-card.done { opacity: .7; }
+.bew-rate-name { font-size: 14px; font-weight: 700; color: var(--navy); margin-bottom: 8px; }
+.bew-rate-done { font-size: 12px; font-weight: 600; color: #1A7A50; }
+.bew-rate-card .bew-sterne-row { justify-content: flex-start; margin-bottom: 10px; gap: 4px; }
+.bew-rate-card .bew-stern { font-size: 28px; }
+.bew-rate-card textarea {
+  width: 100%; box-sizing: border-box; background: var(--white); border: 1.5px solid var(--gray-lt);
+  border-radius: var(--r-sm); padding: 8px 12px; font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 13px; color: var(--text); resize: vertical; min-height: 56px; outline: none;
+}
+.bew-rate-card textarea:focus { border-color: var(--accent); }
 .bew-kommentar-wrap { text-align: left; margin-bottom: 20px; }
 .bew-kommentar-wrap label {
   display: block; font-size: 11px; font-weight: 700;
@@ -1025,21 +1038,11 @@
     <div class="bew-rate-emoji"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent)"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
     <div class="bew-rate-title" id="bew-rate-title">Wie war der Einsatz?</div>
     <div class="bew-rate-sub"  id="bew-rate-sub">Deine Bewertung hilft anderen Arbeitgebern.</div>
-    <div class="bew-sterne-row" id="bew-sterne-row">
-      <span class="bew-stern" data-val="1" onmouseenter="hoverStern(1)" onmouseleave="resetSternHover()" onclick="clickStern(1)">★</span>
-      <span class="bew-stern" data-val="2" onmouseenter="hoverStern(2)" onmouseleave="resetSternHover()" onclick="clickStern(2)">★</span>
-      <span class="bew-stern" data-val="3" onmouseenter="hoverStern(3)" onmouseleave="resetSternHover()" onclick="clickStern(3)">★</span>
-      <span class="bew-stern" data-val="4" onmouseenter="hoverStern(4)" onmouseleave="resetSternHover()" onclick="clickStern(4)">★</span>
-      <span class="bew-stern" data-val="5" onmouseenter="hoverStern(5)" onmouseleave="resetSternHover()" onclick="clickStern(5)">★</span>
-    </div>
+    <div id="bew-rate-list" class="bew-rate-list"></div>
     <div style="background:#FDF3DC;border:1.5px solid #E8A020;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#7a5500;line-height:1.5">⭐ <strong>Ihre Bewertung hilft uns, die besten Arbeitskräfte zu erkennen.</strong> Jobber mit 3 oder mehr Sternen werden bei Ihrem nächsten Inserat als Stammkraft vorgeschlagen und können direkt per Nachricht benachrichtigt werden.</div>
-    <div class="bew-kommentar-wrap">
-      <label>Kommentar (optional, max. 300 Zeichen)</label>
-      <textarea id="bew-kommentar" maxlength="300" placeholder="Kurzes Feedback zum Einsatz…"></textarea>
-    </div>
     <div id="bew-rate-error" style="display:none;color:#C0392B;font-size:13px;margin-bottom:12px"></div>
     <div class="bew-rate-btns">
-      <button class="bew-submit-btn" id="bew-submit-btn" onclick="submitAgBewertung()">Bewertung abschicken</button>
+      <button class="bew-submit-btn" id="bew-submit-btn" onclick="submitAgBewertung()">Bewertungen abschicken</button>
       <button class="bew-skip-btn"   onclick="closeBewRateModal()">Überspringen</button>
     </div>
     <div class="bew-rate-success" id="bew-rate-success" style="display:none">Danke für deine Bewertung!</div>
@@ -1121,21 +1124,70 @@ function applyUidCheck(uid) {
 }
 
 // ── BEWERTUNGS-MODAL ──
-let _bewRateData     = null; // { bewId, jobberId, jobId, jobberName }
-let _bewSelectedStern = 0;
+// Zeigt ALLE Jobber des Einsatzes (bzw. des Termins) untereinander, jeder mit
+// eigenen Sternen + Kommentar. Bereits bewertete Jobber sind markiert.
+let _bewRateData = null; // { jobId, eintraege: [{ bewId, jobberId, name, bereits, stern }] }
 
-function openBewRateModal(bewId, jobberId, jobId, jobberName) {
-  _bewRateData      = { bewId, jobberId, jobId, jobberName };
-  _bewSelectedStern = 0;
+// Lädt die zu bewertenden Jobber; liefert die Anzahl noch offener Bewertungen.
+async function ladeBewRateDaten(bewId, jobId) {
+  const { data: ref } = bewId
+    ? await odojSb.from('bewerbungen').select('termin_id').eq('id', bewId).maybeSingle()
+    : { data: null };
+  let q = odojSb.from('bewerbungen').select('*')
+    .eq('job_id', jobId).in('status', ['angenommen', 'abgeschlossen']);
+  if (ref?.termin_id) q = q.eq('termin_id', ref.termin_id);
+  const { data: bews } = await q;
+
+  // nur Jobber, die wirklich da waren (nicht abgesagt / nicht erschienen), je Jobber einmal
+  const proJobber = new Map();
+  (bews || []).forEach(b => {
+    if (b.nicht_gekommen || b.einsatz_status === 'abgesagt' || b.einsatz_status === 'nicht_erschienen') return;
+    if (!proJobber.has(b.jobber_id)) proJobber.set(b.jobber_id, b);
+  });
+  const ids = [...proJobber.keys()];
+  if (!ids.length) return { jobId, eintraege: [], offen: 0 };
+
+  const [namen, { data: vorhanden }] = await Promise.all([
+    odojKontaktNamen(ids),
+    odojSb.from('bewertungen').select('bewertet_id').eq('job_id', jobId).eq('bewerter_id', _agSession.user.id),
+  ]);
+  const schonBewertet = new Set((vorhanden || []).map(x => x.bewertet_id));
+  const eintraege = ids.map(id => {
+    const prof = (namen.data || []).find(n => n.user_id === id);
+    const name = [prof?.vorname, prof?.nachname].filter(Boolean).join(' ') || 'Jobber';
+    return { bewId: proJobber.get(id).id, jobberId: id, name, bereits: schonBewertet.has(id), stern: 0 };
+  });
+  return { jobId, eintraege, offen: eintraege.filter(e => !e.bereits).length };
+}
+
+function renderBewRateListe() {
+  const box = document.getElementById('bew-rate-list');
+  box.innerHTML = _bewRateData.eintraege.map((e, i) => {
+    if (e.bereits) {
+      return `<div class="bew-rate-card done"><div class="bew-rate-name">${escJ(e.name)}</div><div class="bew-rate-done">✓ Bereits bewertet</div></div>`;
+    }
+    const sterne = [1, 2, 3, 4, 5].map(v =>
+      `<span class="bew-stern${v <= e.stern ? ' active' : ''}" data-val="${v}" onclick="clickStern(${i},${v})">★</span>`).join('');
+    return `<div class="bew-rate-card"><div class="bew-rate-name">${escJ(e.name)}</div>
+      <div class="bew-sterne-row">${sterne}</div>
+      <textarea id="bew-kommentar-${i}" maxlength="300" placeholder="Kurzes Feedback (optional)…"></textarea></div>`;
+  }).join('');
+}
+
+async function openBewRateModal(bewId, jobId) {
+  const daten = await ladeBewRateDaten(bewId, jobId);
+  if (!daten.eintraege.length) return;
+  _bewRateData = daten;
   document.getElementById('bew-rate-title').textContent = 'Einsatz abgeschlossen – Jobber bewerten';
   document.getElementById('bew-rate-sub').textContent =
-    'Bewertung für ' + (jobberName || 'Jobber') + ' – Ihre ehrliche Meinung hilft uns.';
-  document.getElementById('bew-kommentar').value = '';
+    daten.eintraege.length > 1
+      ? 'Bewerten Sie alle Jobber dieses Einsatzes – Ihre ehrliche Meinung hilft uns.'
+      : 'Bewertung für ' + daten.eintraege[0].name + ' – Ihre ehrliche Meinung hilft uns.';
   document.getElementById('bew-rate-error').style.display   = 'none';
   document.getElementById('bew-rate-success').style.display = 'none';
-  document.getElementById('bew-submit-btn').disabled = false;
-  document.getElementById('bew-submit-btn').textContent = 'Bewertung abschicken';
-  renderSternRow(0);
+  const btn = document.getElementById('bew-submit-btn');
+  btn.style.display = ''; btn.disabled = false; btn.textContent = 'Bewertungen abschicken';
+  renderBewRateListe();
   document.getElementById('bew-rate-overlay').style.display = 'flex';
   document.body.style.overflow = 'hidden';
 }
@@ -1146,64 +1198,62 @@ function closeBewRateModal(e) {
   document.body.style.overflow = '';
 }
 
-function renderSternRow(active) {
-  document.querySelectorAll('#bew-sterne-row .bew-stern').forEach(s => {
-    s.classList.toggle('active', parseInt(s.dataset.val) <= active);
-  });
+function clickStern(i, val) {
+  // eingetippte Kommentare beim Neuzeichnen nicht verlieren
+  const texte = _bewRateData.eintraege.map((_, k) => document.getElementById('bew-kommentar-' + k)?.value || '');
+  _bewRateData.eintraege[i].stern = val;
+  renderBewRateListe();
+  texte.forEach((t, k) => { const el = document.getElementById('bew-kommentar-' + k); if (el) el.value = t; });
 }
-function hoverStern(val)    { renderSternRow(val); }
-function resetSternHover()  { renderSternRow(_bewSelectedStern); }
-function clickStern(val)    { _bewSelectedStern = val; renderSternRow(val); }
 
 async function submitAgBewertung() {
   const errEl = document.getElementById('bew-rate-error');
   const btn   = document.getElementById('bew-submit-btn');
   errEl.style.display = 'none';
 
-  if (!_bewSelectedStern) {
-    errEl.textContent = 'Bitte wähle eine Sternebewertung.';
+  const offen = _bewRateData.eintraege
+    .map((e, i) => ({ e, i }))
+    .filter(x => !x.e.bereits);
+  const zuSenden = offen.filter(x => x.e.stern > 0);
+  if (!zuSenden.length) {
+    errEl.textContent = 'Bitte vergib mindestens bei einem Jobber Sterne.';
     errEl.style.display = 'block'; return;
   }
 
   btn.disabled = true; btn.textContent = 'Speichern…';
-  const kommentar = document.getElementById('bew-kommentar').value.trim();
-
-  // Prüfen ob bereits bewertet
-  const { data: existing } = await odojSb.from('bewertungen')
-    .select('id').eq('job_id', _bewRateData.jobId)
-    .eq('bewerter_id', _agSession.user.id).maybeSingle();
-  if (existing) {
-    document.getElementById('bew-rate-success').textContent = 'Du hast diesen Einsatz bereits bewertet.';
-    document.getElementById('bew-rate-success').style.display = 'block';
-    btn.disabled = false; btn.textContent = 'Bewertung abschicken'; return;
-  }
-
-  const { error } = await odojSb.from('bewertungen').insert({
-    job_id:        _bewRateData.jobId,
-    bewerter_id:   _agSession.user.id,
-    bewertet_id:   _bewRateData.jobberId,
-    sterne:        _bewSelectedStern,
-    kommentar:     kommentar || null,
-    rolle_bewerter: 'arbeitgeber'
-  });
-
-  if (error) {
-    errEl.textContent = 'Fehler: ' + error.message;
-    errEl.style.display = 'block';
-    btn.disabled = false; btn.textContent = 'Bewertung abschicken'; return;
-  }
-
-  // ag_bewertung_abgegeben markieren (non-fatal — Spalte muss in DB existieren)
-  odojSb.from('jobs').update({ ag_bewertung_abgegeben: true }).eq('id', _bewRateData.jobId).then(() => {}).catch(() => {});
-
-  // Bewertung auch in bewerbungen speichern (für Stammkräfte-System)
-  if (_bewRateData.bewId) {
+  const fehler = [];
+  for (const { e, i } of zuSenden) {
+    const kommentar = (document.getElementById('bew-kommentar-' + i)?.value || '').trim();
+    const { error } = await odojSb.from('bewertungen').insert({
+      job_id:         _bewRateData.jobId,
+      bewerter_id:    _agSession.user.id,
+      bewertet_id:    e.jobberId,
+      sterne:         e.stern,
+      kommentar:      kommentar || null,
+      rolle_bewerter: 'arbeitgeber'
+    });
+    if (error) { fehler.push(e.name + ': ' + error.message); continue; }
+    e.bereits = true;
+    // Bewertung auch in bewerbungen speichern (für Stammkräfte-System)
     odojSb.from('bewerbungen').update({
-      bewertung: _bewSelectedStern,
+      bewertung: e.stern,
       bewertung_kommentar: kommentar || null
-    }).eq('id', _bewRateData.bewId).then(() => {}).catch(() => {});
+    }).eq('id', e.bewId).then(() => {}).catch(() => {});
   }
 
+  if (fehler.length) {
+    errEl.textContent = 'Fehler bei: ' + fehler.join(' | ');
+    errEl.style.display = 'block';
+    renderBewRateListe();
+    btn.disabled = false; btn.textContent = 'Bewertungen abschicken'; return;
+  }
+
+  // ag_bewertung_abgegeben markieren, sobald alle Jobber bewertet sind (non-fatal)
+  if (_bewRateData.eintraege.every(e => e.bereits)) {
+    odojSb.from('jobs').update({ ag_bewertung_abgegeben: true }).eq('id', _bewRateData.jobId).then(() => {}).catch(() => {});
+  }
+
+  renderBewRateListe();
   document.getElementById('bew-rate-success').style.display = 'block';
   btn.style.display = 'none';
   setTimeout(() => {
@@ -1629,17 +1679,10 @@ async function handleDeepLinkBewerbung() {
     // "Einsatz beendet, bitte bewerten"-Mail öffnet direkt das bestehende
     // Bewertungs-Modal, statt eine neue Oberfläche zu bauen.
     if (params.get('rate') === '1') {
-      const { data: bew } = await odojSb.from('bewerbungen')
-        .select('jobber_id').eq('id', bewId).maybeSingle();
-      if (bew?.jobber_id) {
-        const { data: existingBew } = await odojSb.from('bewertungen')
-          .select('id').eq('job_id', jobId).eq('bewerter_id', _agSession.user.id).maybeSingle();
-        if (!existingBew) {
-          const jobberProf = (await odojKontaktNamen([bew.jobber_id])).data?.[0] || null;
-          const jobberName = [jobberProf?.vorname, jobberProf?.nachname].filter(Boolean).join(' ') || 'Jobber';
-          setTimeout(() => openBewRateModal(bewId, bew.jobber_id, jobId, jobberName), 600);
-        }
-      }
+      // Das Fenster zeigt alle Jobber des Einsatzes; es öffnet sich nur, wenn
+      // noch mindestens einer unbewertet ist.
+      const daten = await ladeBewRateDaten(bewId, jobId);
+      if (daten.offen > 0) setTimeout(() => openBewRateModal(bewId, jobId), 600);
     }
   }
 }
