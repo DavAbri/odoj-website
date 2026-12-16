@@ -837,7 +837,7 @@ async function checkJobsAuth() {
   // ist jobs.datum nur der früheste Termin - ein Job mit vergangenem
   // Erst-Termin aber zukünftigen Terminen soll trotzdem erscheinen.
   const [{ data: rawJobs }, { data: rawTermine }] = await Promise.all([
-    odojSb.from('jobs').select('*').eq('status', 'aktiv'),
+    odojSb.from('jobs').select('*').in('status', ['aktiv', 'inaktiv']),
     odojSb.from('job_termine').select('*').gte('datum', heuteDatum)
   ]);
 
@@ -854,12 +854,16 @@ async function checkJobsAuth() {
   const _belegt = await odojBelegtePlaetze((rawJobs || []).map(j => j.id));
   const acceptedCountByTermin = _belegt.proTermin;
   const acceptedCountByJob = _belegt.proJob;
+  // Voll besetzte Einzeltag-Inserate setzt meine-inserate.html auf "inaktiv".
+  // Die zeigen wir als "Ausgebucht"; von Hand deaktivierte (nicht voll) nicht.
+  const aktiveJobs = (rawJobs || []).filter(j =>
+    j.status === 'aktiv' || (acceptedCountByJob[j.id] || 0) >= (j.plaetze || 1));
 
   // Jobs mit Terminen -> eine Karte pro zukünftigem, noch nicht ausgebuchtem
   // Termin. Jobs ohne job_termine-Zeilen (heutiger Normalfall) laufen wie
   // bisher, außer sie sind bereits vollständig besetzt (H3).
   const allJobs = [];
-  (rawJobs || []).forEach(job => {
+  aktiveJobs.forEach(job => {
     const termine = termineByJob[job.id];
     if (termine && termine.length) {
       termine
