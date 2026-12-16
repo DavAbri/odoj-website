@@ -609,7 +609,7 @@ let _unlockedGlobal   = false;
 
 // Immer der nächste Termin zuerst (Datum + Beginn), weiter entfernte weiter unten.
 function _sortJobs(jobs) {
-  const key = j => (j._frei === 0 ? '1' : '0') + (j.datum || '9999-12-31') + ' ' + (j.uhrzeit_von || '00:00').slice(0, 5);
+  const key = j => (j.datum || '9999-12-31') + ' ' + (j.uhrzeit_von || '00:00').slice(0, 5);
   return [...jobs].sort((a, b) => key(a).localeCompare(key(b)));
 }
 
@@ -850,7 +850,7 @@ async function checkJobsAuth() {
   // Abfrage, die nur Anzahlen liefert (fremde Bewerbungen selbst sind aus
   // Datenschutzgründen nicht lesbar, daher zählte das hier früher immer 0).
   // Ausgebuchte Termine/Inserate bleiben sichtbar, werden aber als "Ausgebucht"
-  // markiert (kein Bewerben mehr, Karte ganz unten in der Liste).
+  // markiert (kein Bewerben mehr, normal nach Datum einsortiert).
   const _belegt = await odojBelegtePlaetze((rawJobs || []).map(j => j.id));
   const acceptedCountByTermin = _belegt.proTermin;
   const acceptedCountByJob = _belegt.proJob;
