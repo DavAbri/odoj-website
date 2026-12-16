@@ -160,6 +160,13 @@
 .job-pay { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 19px; font-weight: 700; color: var(--navy); }
 .job-pay span { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12px; font-weight: 300; color: var(--text-lt); }
 .job-spots { font-size: 12px; color: var(--accent); font-weight: 600; }
+.job-card-ausgebucht { opacity: .6; }
+.job-card-ausgebucht:hover { transform: none; box-shadow: none; }
+.job-ausgebucht-badge {
+  display: inline-block; flex-shrink: 0; margin-left: auto;
+  font-size: 12px; font-weight: 700; color: #fff; background: #dc2626;
+  border-radius: 100px; padding: 4px 12px;
+}
 .job-card-altershinweis {
   font-size: 12px; color: var(--text-lt); background: var(--off);
   border: 1px solid var(--gray-lt); border-radius: 8px;
@@ -602,7 +609,7 @@ let _unlockedGlobal   = false;
 
 // Immer der nächste Termin zuerst (Datum + Beginn), weiter entfernte weiter unten.
 function _sortJobs(jobs) {
-  const key = j => (j.datum || '9999-12-31') + ' ' + (j.uhrzeit_von || '00:00').slice(0, 5);
+  const key = j => (j._frei === 0 ? '1' : '0') + (j.datum || '9999-12-31') + ' ' + (j.uhrzeit_von || '00:00').slice(0, 5);
   return [...jobs].sort((a, b) => key(a).localeCompare(key(b)));
 }
 
@@ -685,7 +692,8 @@ function renderJobCard(job, locked) {
   // Freie Plätze = Plätze minus bereits angenommene (für diesen Termin)
   const frei = job._frei ?? job.plaetze;
   const plaetze = frei === 1 ? '1 Platz frei' : (frei + ' Plätze frei');
-  const mehrtermineTag = job._isMultiTermin ? '<span class="tag tag-mehrtermine job-mehrtermine">Mehrere Termine<br>verfügbar</span>' : '';
+  const ausgebucht = job._frei === 0;
+  const mehrtermineTag = ausgebucht ? '<span class="job-ausgebucht-badge">Ausgebucht</span>' : job._isMultiTermin ? '<span class="tag tag-mehrtermine job-mehrtermine">Mehrere Termine<br>verfügbar</span>' : '';
 
   // Dezenter Hinweis statt Ausblenden: nur wenn eindeutig feststeht (Geburtsdatum
   // bekannt), dass der Jobber am Einsatzdatum dieser Karte zu jung ist.
@@ -695,7 +703,7 @@ function renderJobCard(job, locked) {
   const altersHinweis = zuJung ? '<div class="job-card-altershinweis">Mindestalter nicht erfüllt</div>' : '';
 
   return `
-    <div class="job-card fade-in" data-b="${job.branche}" data-mindestalter="${job.mindestalter || 15}"${lockedAttr}${terminAttr} onclick="goToJobDetail('${job.id}', this)">
+    <div class="job-card fade-in${ausgebucht ? ' job-card-ausgebucht' : ''}" data-b="${job.branche}" data-mindestalter="${job.mindestalter || 15}"${lockedAttr}${terminAttr} onclick="goToJobDetail('${job.id}', this)">
       <div class="job-card-top">
         <span class="tag ${b.cls}">${b.label}</span>
         ${mehrtermineTag}
@@ -724,7 +732,7 @@ function renderJobCard(job, locked) {
       <div class="job-footer">
         <div style="display:flex;flex-direction:column;gap:4px">
           <div class="job-pay">${payHtml}</div>
-          <div class="job-spots">${plaetze}</div>${job.lebenslauf_erforderlich ? '<div style="font-size:11px;font-weight:600;color:#0D1B3E;margin-top:3px">📄 Lebenslauf erforderlich</div>' : ''}
+          <div class="job-spots"${ausgebucht ? ' style="color:#dc2626"' : ''}>${ausgebucht ? 'Keine Plätze mehr frei' : plaetze}</div>${job.lebenslauf_erforderlich ? '<div style="font-size:11px;font-weight:600;color:#0D1B3E;margin-top:3px">📄 Lebenslauf erforderlich</div>' : ''}
           <a href="job-detail.html?id=${job.id}${job._terminId ? '&termin=' + job._terminId : ''}" class="job-details-link" onclick="event.stopPropagation()">Details ansehen →</a>
         </div>
       </div>
@@ -841,7 +849,8 @@ async function checkJobsAuth() {
   // Vergebene Plätze je Termin bzw. Einzeltag-Inserat - über eine Server-
   // Abfrage, die nur Anzahlen liefert (fremde Bewerbungen selbst sind aus
   // Datenschutzgründen nicht lesbar, daher zählte das hier früher immer 0).
-  // H3: Ausgebuchte Termine/Inserate werden in der Jobsuche nicht angezeigt.
+  // Ausgebuchte Termine/Inserate bleiben sichtbar, werden aber als "Ausgebucht"
+  // markiert (kein Bewerben mehr, Karte ganz unten in der Liste).
   const _belegt = await odojBelegtePlaetze((rawJobs || []).map(j => j.id));
   const acceptedCountByTermin = _belegt.proTermin;
   const acceptedCountByJob = _belegt.proJob;
@@ -855,7 +864,7 @@ async function checkJobsAuth() {
     if (termine && termine.length) {
       termine
         .sort((a, b) => a.datum.localeCompare(b.datum))
-        .filter(t => (acceptedCountByTermin[t.id] || 0) < job.plaetze && !_jobsIstBegonnen(t.datum, t.uhrzeit_von || job.uhrzeit_von))
+        .filter(t => !_jobsIstBegonnen(t.datum, t.uhrzeit_von || job.uhrzeit_von))
         .forEach(t => allJobs.push({
           ...job,
           datum: t.datum,
@@ -866,7 +875,7 @@ async function checkJobsAuth() {
           _isMultiTermin: true,
           _frei: Math.max((job.plaetze || 1) - (acceptedCountByTermin[t.id] || 0), 0)
         }));
-    } else if ((!job.datum || !_jobsIstBegonnen(job.datum, job.uhrzeit_von)) && (acceptedCountByJob[job.id] || 0) < job.plaetze) {
+    } else if (!job.datum || !_jobsIstBegonnen(job.datum, job.uhrzeit_von)) {
       allJobs.push({ ...job, _frei: Math.max((job.plaetze || 1) - (acceptedCountByJob[job.id] || 0), 0) });
     }
   });
