@@ -54,6 +54,11 @@
 .gw-meine strong { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px; font-weight: 800; }
 .gw-meine p { margin: 6px 0 0; font-size: 15px; }
 .gw-meine .gw-btn { margin-top: 14px; }
+.gw-pie { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 18px; }
+.gw-pie svg { width: 140px; height: 140px; transform: rotate(-90deg); border-radius: 50%; }
+.gw-pie-text { font-size: 14px; color: var(--navy); font-weight: 600; }
+.gw-pie-legende { display: flex; gap: 16px; font-size: 13px; color: var(--text-mid); }
+.gw-pie-legende i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
 .gw-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 12px; background: var(--accent); color: var(--navy); border: 2px solid var(--accent); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 17px; font-weight: 700; text-decoration: none; transition: background .2s, transform .15s; }
 .gw-btn:hover { background: var(--accent-lt); border-color: var(--accent-lt); transform: translateY(-2px); }
 .gw-btn:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
@@ -177,6 +182,20 @@
 <script>
 function toggleMenu() { document.getElementById('navMobile').classList.toggle('open'); }
 
+// Tortendiagramm: grauer Kreis, oranges Stück = Anteil der eigenen Lose an allen Losen
+function gwPie(meine, gesamt) {
+  const anteil = gesamt > 0 ? Math.min(meine / gesamt, 1) : 0;
+  const pct = (anteil * 100).toLocaleString('de-AT', { maximumFractionDigits: 1 });
+  // Kreis mit r=25 und Strichstärke 50 = gefüllte Torte (Strichlänge = Umfang 2*PI*25)
+  const u = 2 * Math.PI * 25;
+  const stueck = anteil > 0 ? '<circle cx="50" cy="50" r="25" fill="none" stroke="#E8A020" stroke-width="50" stroke-dasharray="' + (u * anteil).toFixed(2) + ' ' + u.toFixed(2) + '"/>' : '';
+  return '<div class="gw-pie">'
+    + '<svg viewBox="0 0 100 100" role="img" aria-label="Du hast ' + pct + ' Prozent aller Lose"><circle cx="50" cy="50" r="50" fill="#D5DAE3"/>' + stueck + '</svg>'
+    + '<div class="gw-pie-text">' + meine + ' von ' + gesamt + ' Losen (' + pct + ' %)</div>'
+    + '<div class="gw-pie-legende"><span><i style="background:#E8A020"></i>Deine Lose</span><span><i style="background:#D5DAE3"></i>Alle anderen</span></div>'
+    + '</div>';
+}
+
 function gwDatum(iso) { const [y, m, d] = iso.split('-'); return d + '.' + m + '.' + y; }
 
 // Zahl kurz hochzählen (bei "weniger Bewegung" direkt anzeigen)
@@ -228,7 +247,8 @@ function gwCountUp(el, ziel) {
     if (rolle !== 'arbeitgeber' && status && status.meine_lose != null) {
       const n = status.meine_lose;
       box.innerHTML = '<div class="gw-meine"><strong>Du hast ' + (n === 1 ? '1 Los' : n + ' Lose') + ' gesammelt.</strong>'
-        + (n === 0 ? '<p>Erledige einen Job und du bist dabei!</p>' : '') + '</div>';
+        + (n === 0 ? '<p>Erledige einen Job und du bist dabei!</p>' : '')
+        + gwPie(n, status.lose_gesamt || 0) + '</div>';
       box.hidden = false;
     }
   }
