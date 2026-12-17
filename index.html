@@ -154,16 +154,15 @@
 .split-hero .sh-half { grid-row: 1; }
 .split-hero .sh-trenner { grid-row: 1; grid-column: 2; }
 /* margin-bottom hebt das 88px-Padding unten von section auf: Banner sitzt bündig am unteren Rand */
-.gw-banner-wrap { grid-column: 1 / -1; grid-row: 2; position: relative; z-index: 1; margin: 0 0 -88px; }
+.gw-banner-wrap { grid-column: 1 / -1; grid-row: 2; position: relative; z-index: 1; margin: 0 -60px -88px; /* -60px: hebt den Seitenrand von section auf = volle Breite */ }
 .gw-banner-wrap[hidden] { display: none; }
 .gw-banner {
   display: flex; align-items: center; gap: 18px; box-sizing: border-box;
-  /* Desktop: gleiche Breite wie beide Buttons zusammen */
-  margin-left: var(--sh-pad);
-  width: calc(50% + min(460px, 50% - 2 * var(--sh-pad)));
-  padding: 30px 32px;
+  /* Desktop: ganze Breite; Text beginnt bündig mit den Feldern darüber */
+  width: 100%;
+  padding: 30px calc(var(--sh-pad) + 60px);
   background: var(--accent); color: var(--navy);
-  border: 3px solid #C98A12; border-bottom: 0; border-radius: 18px 18px 0 0;
+  border: 0; border-top: 3px solid #C98A12; border-radius: 0;
   box-shadow: 0 -10px 30px rgba(0,0,0,.25);
   text-decoration: none; cursor: pointer;
   transition: background .2s;
@@ -174,7 +173,8 @@
 .gw-banner:focus-visible { outline: 3px solid var(--white); outline-offset: -6px; }
 .gw-banner > svg:first-child { width: 38px; height: 38px; }
 .gw-banner svg { flex-shrink: 0; }
-.gw-banner-text { flex: 1; min-width: 0; line-height: 1.3; }
+.gw-banner-text { flex: 0 1 auto; min-width: 0; line-height: 1.3; }
+.gw-pfeil { margin-left: 6px; }
 .gw-banner-titel { display: block; font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(18px, 1.7vw, 24px); font-weight: 800; }
 .gw-banner-sub { display: block; font-size: clamp(14px, 1.3vw, 17px); font-weight: 600; opacity: .85; margin-top: 3px; }
 
@@ -686,6 +686,7 @@
   .split-hero .sh-trenner { margin: 22px 0; }
   .gw-banner { margin-left: 0; width: 100%; padding: 12px 48px; gap: 12px; border: 0; border-top: 3px solid #C98A12; border-radius: 0; }
   .gw-banner-titel { font-size: 14.5px; }
+  .sh-oder { display: none; }
   .gw-banner svg:first-child { width: 26px; height: 26px; }
   .sh-half { padding: 20px 24px; }
   .sh-kicker { font-size: 12px; margin-bottom: 10px; }
@@ -841,7 +842,7 @@
         <span class="gw-banner-titel" id="gw-banner-titel"></span>
         <span class="gw-banner-sub" id="gw-banner-sub"></span>
       </span>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      <svg class="gw-pfeil" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
     </a>
   </div>
   <script src="gewinnspiel-config.js"></script>
