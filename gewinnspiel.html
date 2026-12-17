@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<!-- Google tag (gtag.js) -->
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('consent', 'default', { 'analytics_storage': 'denied' });
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-9QVCL1B7T0"></script>
+<script>
+  gtag('js', new Date());
+  gtag('config', 'G-9QVCL1B7T0', { page_location: location.origin + location.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '') + location.search });
+</script>
+
+<meta charset="UTF-8">
+<script src="auth-check.js"></script>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gewinnspiel – Wir verdoppeln deinen Lohn | ODOJ</title>
+<meta name="description" content="ODOJ-Gewinnspiel: Wir verdoppeln den Lohn einer Person, die über ODOJ arbeiten war. Jeder erledigte Einsatz ist ein Los.">
+<meta name="keywords" content="ODOJ Gewinnspiel, Tagesjobs Vorarlberg">
+<meta name="robots" content="index, follow">
+<meta name="author" content="ODOJ – One Day One Job">
+<meta name="geo.region" content="AT-8">
+<meta name="geo.placename" content="Vorarlberg, Österreich">
+<link rel="canonical" href="https://odoj.at/gewinnspiel.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ODOJ – One Day One Job">
+<meta property="og:url" content="https://odoj.at/gewinnspiel.html">
+<meta property="og:image" content="https://odoj.at/og-image.svg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ODOJ – One Day One Job">
+    <meta property="og:title" content="Gewinnspiel – ODOJ">
+<meta property="og:description" content="Wir verdoppeln den Lohn einer Person, die über ODOJ arbeiten war.">
+<meta property="og:locale" content="de_AT">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0d1b3e">
+<link rel="stylesheet" href="shared.css">
+<style>
+.gw-seite { max-width: 760px; margin: 0 auto; padding: 56px 24px 90px; text-align: center; }
+.gw-lose { background: var(--navy); border-radius: 20px; padding: 36px 24px 32px; color: var(--white); position: relative; overflow: hidden; }
+.gw-lose::after { content: ''; position: absolute; right: -80px; top: -80px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(232,160,32,.35), transparent 70%); pointer-events: none; }
+.gw-lose-zahl { font-family: 'Plus Jakarta Sans', sans-serif; font-size: clamp(64px, 18vw, 120px); font-weight: 800; line-height: 1; color: var(--accent); letter-spacing: -.03em; position: relative; z-index: 1; }
+.gw-lose-label { font-size: clamp(18px, 4.5vw, 24px); font-weight: 700; margin-top: 6px; position: relative; z-index: 1; }
+.gw-countdown { margin-top: 18px; font-size: 16px; color: rgba(255,255,255,.82); position: relative; z-index: 1; }
+.gw-countdown strong { color: var(--white); }
+.gw-meine { margin-top: 18px; background: var(--accent-pale); border: 2px solid var(--accent); border-radius: 16px; padding: 20px 22px; color: var(--navy); }
+.gw-meine strong { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px; font-weight: 800; }
+.gw-meine p { margin: 6px 0 0; font-size: 15px; }
+.gw-meine .gw-btn { margin-top: 14px; }
+.gw-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 12px; background: var(--accent); color: var(--navy); border: 2px solid var(--accent); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 17px; font-weight: 700; text-decoration: none; transition: background .2s, transform .15s; }
+.gw-btn:hover { background: var(--accent-lt); border-color: var(--accent-lt); transform: translateY(-2px); }
+.gw-btn:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+.gw-h2 { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 22px; font-weight: 800; color: var(--navy); margin: 48px 0 20px; }
+.gw-schritte { display: grid; grid-template-columns: 1fr; gap: 14px; text-align: left; }
+.gw-schritt { display: flex; gap: 16px; align-items: center; background: var(--off); border: 1px solid var(--gray-lt); border-radius: 14px; padding: 16px 18px; }
+.gw-schritt-icon { flex-shrink: 0; width: 48px; height: 48px; border-radius: 12px; background: var(--navy); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+.gw-schritt b { display: block; color: var(--navy); font-size: 16px; }
+.gw-schritt span { font-size: 14px; color: var(--text-mid); }
+.gw-seit { margin-top: 28px; font-size: 14px; color: var(--text-mid); }
+.gw-bed { margin-top: 36px; text-align: left; background: var(--off); border: 1px solid var(--gray-lt); border-radius: 14px; padding: 4px 20px; }
+.gw-bed summary { cursor: pointer; padding: 14px 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; color: var(--navy); font-size: 16px; }
+.gw-bed ul { margin: 0 0 14px; padding-left: 20px; font-size: 14px; color: var(--text-mid); line-height: 1.6; }
+.gw-bed p { font-size: 14px; color: var(--text-lt); margin: 0 0 14px; font-style: italic; }
+.gw-cta { margin-top: 40px; }
+@media (min-width: 700px) { .gw-schritte { grid-template-columns: 1fr 1fr 1fr; } .gw-schritt { flex-direction: column; text-align: center; } }
+@media (prefers-reduced-motion: reduce) { .gw-btn { transition: none; } }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="index.html" class="nav-logo">O<span>D</span>O<span>J</span><em>One Day One Job</em></a>
+  <ul class="nav-links">
+    <li><a href="jobs.html">Jobbörse</a></li>
+    <li><a href="arbeitnehmer.html">Für Arbeitnehmer</a></li>
+    <li><a href="arbeitgeber.html">Für Arbeitgeber</a></li>
+    <li><a href="ueber-uns.html">Über uns</a></li>
+    <li id="nav-auth"><a href="login.html" class="nav-cta">Anmelden</a></li>
+  </ul>
+  <button class="nav-burger" aria-label="Menü öffnen" onclick="toggleMenu()">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+<div class="nav-mobile" id="navMobile">
+  <a href="jobs.html">Jobbörse</a>
+  <a href="arbeitnehmer.html">Für Arbeitnehmer</a>
+  <a href="arbeitgeber.html">Für Arbeitgeber</a>
+  <a href="ueber-uns.html">Über uns</a>
+  <div id="nav-mobile-auth"><a href="login.html" style="color:var(--accent);font-weight:600">Anmelden →</a></div>
+</div>
+
+<!-- PAGE HERO -->
+<div class="page-hero">
+  <div class="page-hero-grid"></div>
+  <div class="page-hero-glow"></div>
+  <div class="page-hero-inner">
+    <span class="page-hero-label">Gewinnspiel</span>
+    <h1>Wir verdoppeln deinen Lohn!</h1>
+    <p>Wir verdoppeln den Lohn von einer Person, die über ODOJ arbeiten war.</p>
+  </div>
+</div>
+
+<main class="gw-seite">
+  <div class="gw-lose">
+    <div class="gw-lose-zahl" id="gw-zahl" aria-live="polite">–</div>
+    <div class="gw-lose-label">Lose im Topf</div>
+    <div class="gw-countdown" id="gw-countdown"></div>
+  </div>
+
+  <div id="gw-meine" hidden></div>
+
+  <h2 class="gw-h2">So funktioniert's</h2>
+  <div class="gw-schritte">
+    <div class="gw-schritt"><div class="gw-schritt-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div><div><b>1. Job annehmen</b><span>Finde einen Job auf ODOJ und nimm ihn an.</span></div></div>
+    <div class="gw-schritt"><div class="gw-schritt-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg></div><div><b>2. Arbeiten gehen</b><span>Erledige deinen Einsatz.</span></div></div>
+    <div class="gw-schritt"><div class="gw-schritt-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg></div><div><b>3. Automatisch ein Los</b><span>Jeder weitere erledigte Einsatz ist ein weiteres Los.</span></div></div>
+  </div>
+
+  <p class="gw-seit" id="gw-seit"></p>
+
+  <details class="gw-bed">
+    <summary>Teilnahmebedingungen</summary>
+    <ul>
+      <li>Teilnehmen können alle Personen, die über ODOJ einen Job erledigt haben.</li>
+      <li>Stornierte Jobs und Jobs, bei denen man nicht erschienen ist, zählen nicht.</li>
+    </ul>
+    <p>Vollständige Teilnahmebedingungen folgen.</p>
+  </details>
+
+  <div class="gw-cta"><a href="jobs.html" class="gw-btn">Jetzt Jobs finden</a></div>
+</main>
+
+<footer>
+  <div class="footer-grid">
+    <div>
+      <a href="index.html" class="footer-logo">O<span>D</span>O<span>J</span></a>
+      <p class="footer-tagline">One Day One Job – flexible Tagesjobvermittlung in Vorarlberg. Fair, schnell, unkompliziert.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Für Jobsuchende</h4>
+      <ul>
+        <li><a href="jobs.html">Jobs ansehen</a></li>
+        <li><a href="jobs.html#bewerben">Registrieren</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Für Unternehmen</h4>
+      <ul>
+        <li><a href="arbeitgeber.html">Personal anfragen</a></li>
+        <li><a href="arbeitgeber.html#ablauf">Wie es funktioniert</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Rechtliches</h4>
+      <ul>
+        <li><a href="impressum.html">Impressum</a></li>
+        <li><a href="datenschutz.html">Datenschutz</a></li>
+        <li><a href="agb.html">AGB</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span class="footer-copy">© 2026 ODOJ – One Day One Job. Alle Rechte vorbehalten.</span>
+  </div>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script src="gewinnspiel-config.js"></script>
+<script>
+function toggleMenu() { document.getElementById('navMobile').classList.toggle('open'); }
+
+function gwDatum(iso) { const [y, m, d] = iso.split('-'); return d + '.' + m + '.' + y; }
+
+// Zahl kurz hochzählen (bei "weniger Bewegung" direkt anzeigen)
+function gwCountUp(el, ziel) {
+  if (!ziel || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = ziel; return; }
+  const dauer = 1200, t0 = performance.now();
+  (function schritt(t) {
+    const p = Math.min((t - t0) / dauer, 1);
+    el.textContent = Math.round(ziel * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(schritt);
+  })(t0);
+}
+
+(async function () {
+  // Countdown / Ende
+  const st = odojGewinnspielStatus();
+  const cd = document.getElementById('gw-countdown');
+  const endeText = gwDatum(GEWINNSPIEL_ENDE);
+  if (st.phase === 'laeuft') {
+    cd.innerHTML = '<strong>' + odojGewinnspielTageText(st.tage) + '</strong> – Gewinnspiel endet am ' + endeText;
+  } else {
+    cd.innerHTML = '<strong>Das Gewinnspiel ist beendet</strong> (' + endeText + '). Die Auslosung gab es auf unserer Instagram-Seite odoj.at.';
+  }
+
+  // Lose aus der Datenbank (nur Zahlen, keine personenbezogenen Daten)
+  let status = null;
+  try {
+    const { data } = await odojSb.rpc('gewinnspiel_status', { p_ende: GEWINNSPIEL_ENDE });
+    status = Array.isArray(data) ? data[0] : data;
+  } catch (_) {}
+  const zahl = document.getElementById('gw-zahl');
+  if (status) {
+    gwCountUp(zahl, status.lose_gesamt || 0);
+    if (status.erster_einsatz) {
+      document.getElementById('gw-seit').textContent = 'Läuft seit unserem ersten vermittelten Job am ' + gwDatum(status.erster_einsatz) + '.';
+    }
+  } else {
+    zahl.textContent = '–';
+  }
+
+  // Eigene Lose: nur für angemeldete Jobber, sonst Anmelde-Button
+  const box = document.getElementById('gw-meine');
+  const session = await odojGetSession();
+  if (!session) {
+    box.innerHTML = '<div class="gw-meine"><p style="margin:0">Melde dich an, um zu sehen, wie viele Lose du schon gesammelt hast.</p><a class="gw-btn" href="login.html?modus=login&redirect=gewinnspiel.html">Melde dich jetzt an</a></div>';
+    box.hidden = false;
+  } else {
+    const rolle = localStorage.getItem('odoj_rolle') || session.user.user_metadata?.rolle || 'jobber';
+    if (rolle !== 'arbeitgeber' && status && status.meine_lose != null) {
+      const n = status.meine_lose;
+      box.innerHTML = '<div class="gw-meine"><strong>Du hast ' + (n === 1 ? '1 Los' : n + ' Lose') + ' gesammelt.</strong>'
+        + (n === 0 ? '<p>Erledige einen Job und du bist dabei!</p>' : '') + '</div>';
+      box.hidden = false;
+    }
+  }
+})();
+</script>
+<script src="cookies.js"></script>
+
+</body>
+</html>

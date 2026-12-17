@@ -3,3 +3,5 @@
 /admin/login        /admin/login.html   200
 /registrieren       /login.html         200
 /registrieren/      /login.html         200
+/gewinnspiel          /gewinnspiel.html   200
+/gewinnspiel/         /gewinnspiel.html   200
