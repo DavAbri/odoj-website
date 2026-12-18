@@ -116,7 +116,7 @@
 <main class="gw-seite">
   <div class="gw-lose">
     <div class="gw-lose-zahl" id="gw-zahl" aria-live="polite">–</div>
-    <div class="gw-lose-label">Lose im Topf</div>
+    <div class="gw-lose-label">Deine Lose</div>
     <div class="gw-countdown" id="gw-countdown"></div>
   </div>
 
@@ -185,14 +185,12 @@ function toggleMenu() { document.getElementById('navMobile').classList.toggle('o
 // Tortendiagramm: grauer Kreis, oranges Stück = Anteil der eigenen Lose an allen Losen
 function gwPie(meine, gesamt) {
   const anteil = gesamt > 0 ? Math.min(meine / gesamt, 1) : 0;
-  const pct = (anteil * 100).toLocaleString('de-AT', { maximumFractionDigits: 1 });
   // Kreis mit r=25 und Strichstärke 50 = gefüllte Torte (Strichlänge = Umfang 2*PI*25)
   const u = 2 * Math.PI * 25;
   const stueck = anteil > 0 ? '<circle cx="50" cy="50" r="25" fill="none" stroke="#E8A020" stroke-width="50" stroke-dasharray="' + (u * anteil).toFixed(2) + ' ' + u.toFixed(2) + '"/>' : '';
   return '<div class="gw-pie">'
-    + '<svg viewBox="0 0 100 100" role="img" aria-label="Du hast ' + pct + ' Prozent aller Lose"><circle cx="50" cy="50" r="50" fill="#D5DAE3"/>' + stueck + '</svg>'
-    + '<div class="gw-pie-text">' + meine + ' von ' + gesamt + ' Losen (' + pct + ' %)</div>'
-    + '<div class="gw-pie-legende"><span><i style="background:#E8A020"></i>Deine Lose</span><span><i style="background:#D5DAE3"></i>Alle anderen</span></div>'
+    + '<svg viewBox="0 0 100 100" role="img" aria-label="Dein Anteil am Lostopf"><circle cx="50" cy="50" r="50" fill="#D5DAE3"/>' + stueck + '</svg>'
+    + '<div class="gw-pie-legende"><span><i style="background:#E8A020"></i>Dein Stück vom Lostopf</span></div>'
     + '</div>';
 }
 
@@ -227,13 +225,9 @@ function gwCountUp(el, ziel) {
     status = Array.isArray(data) ? data[0] : data;
   } catch (_) {}
   const zahl = document.getElementById('gw-zahl');
-  if (status) {
-    gwCountUp(zahl, status.lose_gesamt || 0);
-    if (status.erster_einsatz) {
-      document.getElementById('gw-seit').textContent = 'Läuft seit unserem ersten vermittelten Job am ' + gwDatum(status.erster_einsatz) + '.';
-    }
-  } else {
-    zahl.textContent = '–';
+  zahl.textContent = '–';
+  if (status && status.erster_einsatz) {
+    document.getElementById('gw-seit').textContent = 'Läuft seit unserem ersten vermittelten Job am ' + gwDatum(status.erster_einsatz) + '.';
   }
 
   // Eigene Lose: nur für angemeldete Jobber, sonst Anmelde-Button
@@ -246,6 +240,7 @@ function gwCountUp(el, ziel) {
     const rolle = localStorage.getItem('odoj_rolle') || session.user.user_metadata?.rolle || 'jobber';
     if (rolle !== 'arbeitgeber' && status && status.meine_lose != null) {
       const n = status.meine_lose;
+      gwCountUp(zahl, n);
       box.innerHTML = '<div class="gw-meine"><strong>Du hast ' + (n === 1 ? '1 Los' : n + ' Lose') + ' gesammelt.</strong>'
         + (n === 0 ? '<p>Erledige einen Job und du bist dabei!</p>' : '')
         + gwPie(n, status.lose_gesamt || 0) + '</div>';
