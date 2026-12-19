@@ -1450,11 +1450,10 @@ function renderPasswortCard() {
       </div>
     </div>
     <div id="push-einstellungen-host"></div>
-    <div class="profil-card" id="konto-loeschen-card">
-      <h2 class="profil-section-title">Konto löschen</h2>
-      <p style="font-size:14px;color:#555;line-height:1.55;margin:0 0 14px;max-width:520px">Du kannst dein ODOJ-Konto jederzeit löschen. Deine persönlichen Daten, dein Lebenslauf, deine Dokumente und deine Nachrichten werden dabei entfernt. Rechnungen müssen wir aus gesetzlichen Gründen aufbewahren – das geschieht ohne deinen Namen. <strong>Das kann nicht rückgängig gemacht werden.</strong></p>
-      <button class="btn-save" id="konto-loeschen-start" style="background:#C0392B" onclick="kontoLoeschenOeffnen()">Konto löschen …</button>
-      <div id="konto-loeschen-box" style="display:none;margin-top:14px;max-width:420px">
+    <div id="konto-loeschen-card" style="margin-top:28px;padding-top:14px;border-top:1px solid #E3E6EC;text-align:center">
+      <a href="#" id="konto-loeschen-start" onclick="kontoLoeschenOeffnen();return false" style="font-size:12px;color:#8a8f99;text-decoration:underline">Konto löschen</a>
+      <div id="konto-loeschen-box" style="display:none;margin:14px auto 0;max-width:420px;text-align:left">
+        <p style="font-size:13px;color:#555;line-height:1.5;margin:0 0 12px">Deine persönlichen Daten, dein Lebenslauf, deine Dokumente und deine Nachrichten werden entfernt. Rechnungen müssen wir aus gesetzlichen Gründen aufbewahren – ohne deinen Namen. <strong>Das kann nicht rückgängig gemacht werden.</strong></p>
         <div class="profil-field">
           <label>Zur Bestätigung bitte <strong>LÖSCHEN</strong> eintippen</label>
           <input type="text" id="konto-loeschen-wort" placeholder="LÖSCHEN" autocomplete="off" autocapitalize="characters">
