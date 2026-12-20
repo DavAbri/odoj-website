@@ -488,6 +488,10 @@
 
   <!-- Filter-Inhalt (Desktop: immer sichtbar / Mobile: kollabierbar) -->
   <div class="filter-content" id="filterContent">
+    <span class="filter-lbl">Anzeigen:</span>
+    <button class="fbtn on" id="fbtn-status-alle" onclick="filterStatus(false, this)">Alle Jobs</button>
+    <button class="fbtn" id="fbtn-status-frei" onclick="filterStatus(true, this)">Verfügbare</button>
+    <div class="filter-divider"></div>
     <span class="filter-lbl">Branche:</span>
     <button class="fbtn on" id="fbtn-branche-alle" onclick="filterBranche('alle', this)">Alle</button>
     <span id="branche-btns"></span>
@@ -602,6 +606,7 @@ function buildBranchenFilter(usedBranchen) {
 // ── FILTER STATE ──
 let _activeBranche = 'alle';
 let _activeAlter   = null;   // null = alle, 16 / 18 / 21
+let _nurVerfuegbar = false;  // true = ausgebuchte Jobs ausblenden
 
 // ── SORTIER-STATE (für erneutes Rendern beim Wechsel der Sortierung) ──
 let _allJobsGlobal    = [];
@@ -618,7 +623,7 @@ function toggleFilters() {
 }
 
 function _updateFilterBadge() {
-  const count = (_activeBranche !== 'alle' ? 1 : 0) + (_activeAlter !== null ? 1 : 0);
+  const count = (_activeBranche !== 'alle' ? 1 : 0) + (_activeAlter !== null ? 1 : 0) + (_nurVerfuegbar ? 1 : 0);
   const badge = document.getElementById('filterBadge');
   if (!badge) return;
   if (count > 0) {
@@ -637,7 +642,8 @@ function _applyFilters() {
     const brancheOk = _activeBranche === 'alle' || c.dataset.b === _activeBranche;
     const alter     = parseInt(c.dataset.mindestalter, 10) || 15;
     const alterOk   = _activeAlter === null || alter <= _activeAlter;
-    const show = brancheOk && alterOk;
+    const statusOk  = !_nurVerfuegbar || !c.classList.contains('job-card-ausgebucht');
+    const show = brancheOk && alterOk && statusOk;
     c.style.display = show ? 'flex' : 'none';
     if (show) n++;
   });
@@ -655,6 +661,13 @@ function filterBranche(b, btn) {
 function filterAlter(alter, btn) {
   _activeAlter = alter;
   document.querySelectorAll('#fbtn-alter-alle, .fbtn[onclick*="filterAlter"]').forEach(x => x.classList.remove('on'));
+  btn.classList.add('on');
+  _applyFilters();
+}
+
+function filterStatus(nurVerfuegbar, btn) {
+  _nurVerfuegbar = nurVerfuegbar;
+  document.querySelectorAll('#fbtn-status-alle, #fbtn-status-frei').forEach(x => x.classList.remove('on'));
   btn.classList.add('on');
   _applyFilters();
 }
