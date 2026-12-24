@@ -1462,7 +1462,7 @@
           ${k.anzahl > 1 ? `<span class="ai-tag ai-tag-multi">Termin ${k.nr} von ${k.anzahl}</span>` : ''}
           ${k.ausgebucht ? '<span class="ai-tag ai-tag-voll">✓ Ausgebucht</span>' : ''}
         </div>
-        ${statusBadge(j.status)}
+        ${k.ausgebucht ? '' : statusBadge(j.status)}
       </div>
       <div class="ai-titel">${escHtml(j.titel || '–')}</div>
       <div class="ai-firma">${escHtml(firma)}</div>
